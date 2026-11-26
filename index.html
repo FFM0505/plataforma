@@ -72,6 +72,10 @@
     .forms .full{grid-column:1/-1}
     td.neg{color:var(--bad)} tr.anulado td{color:var(--mute);text-decoration:line-through} tr.anulado td.acc{text-decoration:none}
     .anular{display:flex;gap:6px;align-items:center} .anular input{min-width:160px;padding:5px 8px;font-size:13px}
+    td.sust{width:118px;border-right:1px solid var(--line);background:#fbfaf8} td.sust img{width:96px;border:1px solid var(--line);border-radius:6px;cursor:zoom-in;display:block;margin-bottom:6px}
+    td.sust .ph{width:96px;height:130px;border:1px dashed var(--line);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--mute);text-align:center}
+    td.pagoc{width:190px;border-right:1px solid var(--line);background:#fbfaf8} .tot{font-size:18px;font-weight:bold;margin-top:6px}
+    tr.buscado td:not(.sust):not(.pagoc){background:#fffbea} .tag{display:inline-block;font-size:10px;background:var(--brand-soft);border-radius:4px;padding:0 5px;margin-left:4px;color:var(--mute)}
     dl.kv{display:grid;grid-template-columns:150px 1fr;gap:4px 10px;margin:0;font-size:13px} dl.kv dt{color:var(--mute)} dl.kv dd{margin:0}
     @media(max-width:820px){.g2,.g4,.forms,.forms .campos{grid-template-columns:1fr}.roles{grid-template-columns:1fr}dl.kv{grid-template-columns:1fr}}
   </style>
@@ -103,6 +107,7 @@
     </header>
     <nav class="tabs" role="tablist">
       <button class="tab" role="tab" data-tab="consulta" aria-selected="true" hidden>Consulta</button>
+      <button class="tab" role="tab" data-tab="porpago" aria-selected="false" hidden>Por pago</button>
       <button class="tab" role="tab" data-tab="panel" aria-selected="false" hidden>Panel GTM</button>
       <button class="tab" role="tab" data-tab="flujo" aria-selected="false" hidden>Flujo de caja</button>
       <button class="tab" role="tab" data-tab="admin" aria-selected="false" hidden>Administración</button>
@@ -142,6 +147,44 @@
         <div id="noEnc"></div>
         <div class="tablewrap"><table id="tabla"></table></div>
         <div class="pager"><button class="btn sec min" id="prev" type="button">Anterior</button><span id="pagInfo"></span><button class="btn sec min" id="next" type="button">Siguiente</button></div>
+      </div>
+    </section>
+
+    <!-- POR PAGO -->
+    <section id="tab-porpago" hidden>
+      <div class="card">
+        <div class="grid g2">
+          <div>
+            <label for="ppTexto">IMEI o lista de IMEI</label>
+            <textarea id="ppTexto" placeholder="Pega una columna o lista de Excel. 15 dígitos por IMEI, hasta 5.000."></textarea>
+            <p class="muted" id="ppCount">0 IMEI</p>
+          </div>
+          <div>
+            <label for="ppDni">DNI del asesor (opcional)</label>
+            <input id="ppDni" inputmode="numeric" autocomplete="off" placeholder="Uno o varios DNI, separados por comas (hasta 50)">
+            <div style="height:10px"></div>
+            <label for="ppRef">Nombre o referencia (opcional)</label>
+            <input id="ppRef" placeholder="Asesor, promotor, supervisor, PDV o ID de pago">
+            <div style="height:10px"></div>
+            <label for="ppEstado">Estado</label>
+            <select id="ppEstado"><option value="">Todos los estados</option></select>
+          </div>
+        </div>
+        <div class="grid g4" style="margin-top:12px">
+          <div><label for="ppSup">Supervisor</label><select id="ppSup"><option value="">Todos los supervisores</option></select></div>
+          <div><label for="ppPro">Promotor</label><select id="ppPro"><option value="">Todos los promotores</option></select></div>
+          <div><label for="ppArch">IMEI presente en archivo</label><select id="ppArch"><option value="">Todos los archivos</option></select></div>
+          <div class="row" style="align-items:flex-end"><button class="btn" id="ppConsultar" type="button">Consultar</button>
+            <button class="btn sec" id="ppTodo" type="button">Ver todo</button><button class="btn sec" id="ppLimpiar" type="button">Limpiar</button></div>
+        </div>
+        <p class="muted" style="margin:10px 0 0">Cada pago se muestra con su comprobante y todos los IMEI con que se pagó. El DNI solo se usa para buscar: no se muestra en la tabla ni en el Excel.</p>
+        <p id="msgPP" class="msg" role="status" aria-live="polite"></p>
+      </div>
+      <div id="ppRes" class="card" style="margin-top:14px" hidden>
+        <div class="row" style="justify-content:space-between"><h2 id="ppTitulo" style="margin:0"></h2>
+          <button class="btn sec min" id="ppDl" type="button">Descargar Excel (con comprobantes)</button></div>
+        <div id="ppAvisos"></div>
+        <div class="tablewrap"><table id="ppTabla"></table></div>
       </div>
     </section>
 
@@ -303,19 +346,19 @@ var PLATAFORMA_API_URL = 'https://script.google.com/macros/s/AKfycbyoIlz2hMXZlQX
       $('login').hidden = true; $('app').hidden = false;
       $('rolInfo').textContent = 'Ingresaste como ' + r.nombreRol;
       mostrarCarga(r.carga);
-      const PERM = { consulta: 'consulta', panel: 'panel', flujo: 'flujo', admin: 'admin' };
+      const PERM = { consulta: 'consulta', porpago: 'porpago', panel: 'panel', flujo: 'flujo', admin: 'admin' };
       let primera = '';
       Object.keys(PERM).forEach(t => {
         const ok = S.permisos.indexOf(PERM[t]) >= 0;
         document.querySelector('[data-tab="' + t + '"]').hidden = !ok;
         if (ok && !primera) primera = t;
       });
-      if (S.permisos.indexOf('consulta') >= 0) cargarOpciones();
+      if (S.permisos.indexOf('consulta') >= 0 || S.permisos.indexOf('porpago') >= 0) cargarOpciones();
       abrirTab(primera || 'consulta');
     }, $('entrar'), 'msgLogin');
   });
   function salir(aviso) {
-    const t = S.token; S.token = ''; S.res = null; S.panel = null; S.opciones = null; S.flujo = null;
+    const t = S.token; S.token = ''; S.res = null; S.panel = null; S.opciones = null; S.flujo = null; S.pp = null; S.minis = {};
     $('app').hidden = true; $('login').hidden = false; $('resultado').hidden = true; $('hist').hidden = true;
     msg('msgLogin', aviso || 'Sesión cerrada.', !!aviso);
     if (t) google.script.run.apiSalir(t);
@@ -330,7 +373,7 @@ var PLATAFORMA_API_URL = 'https://script.google.com/macros/s/AKfycbyoIlz2hMXZlQX
   document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => abrirTab(t.dataset.tab)));
   function abrirTab(n) {
     document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', String(t.dataset.tab === n)));
-    ['consulta', 'panel', 'flujo', 'admin'].forEach(x => { $('tab-' + x).hidden = x !== n; });
+    ['consulta', 'porpago', 'panel', 'flujo', 'admin'].forEach(x => { $('tab-' + x).hidden = x !== n; });
     if (n === 'panel' && !S.panel) cargarPanel();
     if (n === 'admin') cargarAdmin();
     if (n === 'flujo') cargarFlujo();
@@ -350,6 +393,10 @@ var PLATAFORMA_API_URL = 'https://script.google.com/macros/s/AKfycbyoIlz2hMXZlQX
       llenar($('fPro'), o.promotores, 'Todos los promotores');
       llenar($('fArch'), o.archivos, 'Todos los archivos');
       llenar($('fEstado'), o.estados, 'Todos los estados');
+      llenar($('ppSup'), o.supervisores, 'Todos los supervisores');
+      llenar($('ppPro'), o.promotores, 'Todos los promotores');
+      llenar($('ppArch'), o.archivos, 'Todos los archivos');
+      llenar($('ppEstado'), o.estados, 'Todos los estados');
     }, null, 'msgConsulta');
   }
   function contarImeis() {
@@ -375,7 +422,9 @@ var PLATAFORMA_API_URL = 'https://script.google.com/macros/s/AKfycbyoIlz2hMXZlQX
 
   const VISTA = [['IMEI', 'IMEI'], ['ESTADO', 'Estado'], ['SUPERVISOR', 'Supervisor'], ['PROMOTOR', 'Promotor'],
     ['ASESOR', 'Asesor'], ['PDV', 'PDV'], ['MODELO', 'Modelo'], ['MONTO_APROBADO', 'Monto'], ['METODO', 'Método'],
-    ['ID_PAGO', 'ID de pago'], ['FECHA_CORTE', 'Corte del estado'], ['FUNDAMENTO', 'Fundamento']];
+    ['ID_PAGO', 'ID de pago'], ['FECHA_CORTE', 'Corte del estado'], ['FUNDAMENTO', 'Fundamento'],
+    ['ADICIONAL', 'Adicional'], ['TOTAL', 'Total'], ['MOTIVO_ADICIONAL', 'Motivo adicional']];
+  const DINERO = { MONTO_APROBADO: 1, ADICIONAL: 1, TOTAL: 1 };
 
   function pintarResultado() {
     const r = S.res, ix = {};
@@ -388,15 +437,18 @@ var PLATAFORMA_API_URL = 'https://script.google.com/macros/s/AKfycbyoIlz2hMXZlQX
     if (r.noEncontrados.length) nf.appendChild(el('div', { class: 'nf' }, [el('b', { text: fmtN(r.noEncontrados.length) + ' IMEI sin coincidencia en los cortes: ' }), r.noEncontrados.slice(0, 300).join(', ') + (r.noEncontrados.length > 300 ? '…' : '')]));
     if (r.totalInvalidos) nf.appendChild(el('div', { class: 'nf' }, [el('b', { text: fmtN(r.totalInvalidos) + (r.totalInvalidos === 1 ? ' valor no tiene 15 dígitos y se ignoró: ' : ' valores no tienen 15 dígitos y se ignoraron: ') }), r.invalidos.slice(0, 50).join(', ')]));
     const t = $('tabla'); t.textContent = '';
-    t.appendChild(el('thead', {}, [el('tr', {}, VISTA.map(v => el('th', { class: v[0] === 'MONTO_APROBADO' ? 'num' : '', text: v[1] })))]));
+    const vista = VISTA.filter(v => ix[v[0]] !== undefined); // cargas antiguas sin columnas de adicional
+    t.appendChild(el('thead', {}, [el('tr', {}, vista.map(v => el('th', { class: DINERO[v[0]] ? 'num' : '', text: v[1] })))]));
     const tb = el('tbody');
     const ini = S.pag * POR_PAG, fin = Math.min(r.filas.length, ini + POR_PAG);
     for (let i = ini; i < fin; i++) {
       const f = r.filas[i];
-      tb.appendChild(el('tr', { class: 'click', title: 'Ver historial', onclick: () => abrirHistorial(f, ix) }, VISTA.map(v => {
+      tb.appendChild(el('tr', { class: 'click', title: 'Ver historial', onclick: () => abrirHistorial(f, ix) }, vista.map(v => {
         const val = f[ix[v[0]]];
         if (v[0] === 'ESTADO') return el('td', {}, [pill(val)]);
-        if (v[0] === 'MONTO_APROBADO') return el('td', { class: 'num', text: fmtS(val) });
+        if (v[0] === 'ADICIONAL' && (val === null || val === undefined)) return el('td', { class: 'num muted', text: '—' });
+        if (DINERO[v[0]]) return el('td', { class: 'num', text: fmtS(val) });
+        if (v[0] === 'MOTIVO_ADICIONAL') return el('td', { class: 'corto', title: val || '' }, [el('span', { text: val || 'Sin adicional' })]);
         if (v[0] === 'FUNDAMENTO') return el('td', { class: 'corto', title: val || '' }, [el('span', { text: val || '' })]);
         return el('td', { text: val === null ? '' : String(val) });
       })));
@@ -420,8 +472,10 @@ var PLATAFORMA_API_URL = 'https://script.google.com/macros/s/AKfycbyoIlz2hMXZlQX
       el('dl', { class: 'kv' }, [['Supervisor', 'SUPERVISOR'], ['Promotor', 'PROMOTOR'], ['Asesor', 'ASESOR'], ['PDV', 'PDV'],
         ['Modelo', 'MODELO'], ['Monto aprobado', 'MONTO_APROBADO'], ['Método', 'METODO'], ['ID de pago', 'ID_PAGO'],
         ['Fecha de venta', 'FECHA_VENTA'], ['Corte del estado', 'FECHA_CORTE'], ['Último corte', 'ULTIMO_CORTE'],
-        ['Apariciones', 'APARICIONES'], ['Observación', 'OBSERVACION']].reduce((a, p) => {
-        const v = f[ix[p[1]]]; a.push(el('dt', { text: p[0] })); a.push(el('dd', { text: p[1] === 'MONTO_APROBADO' ? fmtS(v) : (v === null ? '' : String(v)) })); return a;
+        ['Apariciones', 'APARICIONES'], ['Observación', 'OBSERVACION'], ['Adicional', 'ADICIONAL'], ['Total (incentivo + adicional)', 'TOTAL']]
+        .filter(p => ix[p[1]] !== undefined).reduce((a, p) => {
+        const v = f[ix[p[1]]]; a.push(el('dt', { text: p[0] }));
+        a.push(el('dd', { text: DINERO[p[1]] ? (v === null || v === undefined ? 'Sin adicional' : fmtS(v)) : (v === null ? '' : String(v)) })); return a;
       }, []))
     ]));
     const cont = el('div', {}, [el('p', { class: 'muted', text: 'Cargando historial…' })]);
@@ -429,6 +483,25 @@ var PLATAFORMA_API_URL = 'https://script.google.com/macros/s/AKfycbyoIlz2hMXZlQX
     run('apiHistorial', [S.token, f[ix.IMEI]], h => {
       cont.textContent = '';
       const hx = {}; h.cols.forEach((c, i) => { hx[c] = i; });
+      if (h.adicionales && h.adicionales.length) {
+        const ax = {}; h.adicionalesCols.forEach((c, i) => { ax[c] = i; });
+        cont.appendChild(el('h3', { text: 'Adicional (' + h.adicionales.length + ')' }));
+        h.adicionales.forEach(a => {
+          const aprobado = a[ax.APROBADO] === 'Sí';
+          const det = [a[ax.GRUPO] ? 'Cluster: ' + a[ax.GRUPO] : '', a[ax.NIVEL] ? 'Nivel: ' + a[ax.NIVEL] : '',
+            a[ax.VENTAS_DIA] !== null && a[ax.VENTAS_DIA] !== undefined ? 'Ventas del día: ' + a[ax.VENTAS_DIA] : ''].filter(Boolean).join(' · ');
+          const pago = aprobado && a[ax.ID_PAGO] ? 'Pagado en: ' + a[ax.ID_PAGO] + ' (corte ' + a[ax.FECHA_CORTE] + ')' : 'Corte ' + a[ax.FECHA_CORTE];
+          cont.appendChild(el('div', { class: 'entry' }, [
+            el('div', { class: 'row' }, [el('b', { text: 'Adicional ' + fmtS(a[ax.MONTO]) }),
+              el('span', { class: 'pill ' + (aprobado ? 'p-Pagado' : 'p-Baja'), text: aprobado ? 'Aprobado' : 'No aprobado' }),
+              aprobado && a[ax.ESTADO_PAGO] ? pill(a[ax.ESTADO_PAGO] === 'Pagado' ? 'Pagado' : 'No pagado') : null]),
+            el('p', { style: 'margin:6px 0', text: 'Motivo: ' + (a[ax.MOTIVO] || '—') }),
+            det ? el('div', { class: 'muted', text: det }) : null,
+            el('div', { class: 'muted', text: pago }),
+            a[ax.AJUSTE] ? el('div', { class: 'muted', text: 'Ajuste de una venta de un corte anterior' + (a[ax.ID_PAGO_ANTERIOR] ? ' (pago original ' + a[ax.ID_PAGO_ANTERIOR] + ')' : '') + '.' }) : null
+          ]));
+        });
+      }
       cont.appendChild(el('h3', { text: 'Historial por corte (' + h.filas.length + ')' }));
       h.filas.forEach(r => {
         const box = el('div', { class: 'entry' + (r[hx.RESPALDA_VIGENTE] ? ' cur' : '') }, [
@@ -473,7 +546,7 @@ var PLATAFORMA_API_URL = 'https://script.google.com/macros/s/AKfycbyoIlz2hMXZlQX
     let off = 0;
     const u16 = v => [v & 255, (v >>> 8) & 255], u32 = v => [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255];
     archivos.forEach(f => {
-      const nombre = enc.encode(f.n), datos = enc.encode(f.d), crc = crc32(datos);
+      const nombre = enc.encode(f.n), datos = f.b || enc.encode(f.d), crc = crc32(datos);
       const loc = [].concat(u32(0x04034b50), u16(20), u16(0x0800), u16(0), u16(0), u16(0x21), u32(crc), u32(datos.length), u32(datos.length), u16(nombre.length), u16(0));
       partes.push(new Uint8Array(loc), nombre, datos);
       central.push(new Uint8Array([].concat(u32(0x02014b50), u16(20), u16(20), u16(0x0800), u16(0), u16(0), u16(0x21), u32(crc), u32(datos.length), u32(datos.length),
@@ -527,6 +600,184 @@ var PLATAFORMA_API_URL = 'https://script.google.com/macros/s/AKfycbyoIlz2hMXZlQX
   $('dlXlsx').addEventListener('click', () => { if (S.res) descargarXlsx([{ nombre: 'Consulta', cols: S.res.cols, filas: S.res.filas, texto: ['IMEI', 'ID_PAGO'] }], nombreArchivo('consulta_plataforma', 'xlsx')); });
   $('dlCsv').addEventListener('click', () => { if (S.res) descargarCsv(S.res.cols, S.res.filas, nombreArchivo('consulta_plataforma', 'csv')); });
 
+  // ---------------------------------------------------------- por pago
+  S.minis = {};
+  function cargarMinis(nombres, listo) {
+    const faltan = nombres.filter(n => !S.minis[n]);
+    const lotes = [];
+    for (let i = 0; i < faltan.length; i += 12) lotes.push(faltan.slice(i, i + 12));
+    let pendientes = lotes.length;
+    if (!pendientes) { if (listo) listo(); return; }
+    lotes.forEach(l => run('apiMiniaturas', [S.token, l], r => {
+      r.forEach(m => { S.minis[m.nombre] = m.dataUrl; document.querySelectorAll('img[data-mini="' + m.nombre + '"]').forEach(im => { im.src = m.dataUrl; im.hidden = false; }); });
+      l.forEach(n => document.querySelectorAll('[data-ph="' + n + '"]').forEach(ph => { ph.textContent = S.minis[n] ? '' : 'Sin imagen'; if (S.minis[n]) ph.remove(); }));
+      if (--pendientes === 0 && listo) listo();
+    }, null, null));
+  }
+  function contarPP() {
+    const n = ($('ppTexto').value.match(/\d{15}/g) || []).length;
+    $('ppCount').textContent = fmtN(n) + ' IMEI' + (n > 5000 ? ' · máximo 5.000' : '');
+  }
+  $('ppTexto').addEventListener('input', contarPP);
+  function consultarPP(todo) {
+    msg('msgPP', 'Consultando…');
+    // "Ver todo": todos los pagos con los filtros elegidos, sin IMEI, DNI ni referencia.
+    const c = { imeis: todo ? '' : $('ppTexto').value, dni: todo ? '' : $('ppDni').value, referencia: todo ? '' : $('ppRef').value,
+      supervisor: $('ppSup').value, promotor: $('ppPro').value, archivo: $('ppArch').value, estado: $('ppEstado').value, todo: !!todo };
+    run('apiPorPago', [S.token, c], r => { msg('msgPP', ''); S.pp = r; pintarPP(); }, todo ? $('ppTodo') : $('ppConsultar'), 'msgPP');
+  }
+  $('ppConsultar').addEventListener('click', () => consultarPP(false));
+  $('ppTodo').addEventListener('click', () => consultarPP(true));
+  $('ppLimpiar').addEventListener('click', () => {
+    ['ppTexto', 'ppDni', 'ppRef'].forEach(i => { $(i).value = ''; });
+    ['ppSup', 'ppPro', 'ppArch', 'ppEstado'].forEach(i => { $(i).value = ''; });
+    contarPP(); $('ppRes').hidden = true; msg('msgPP', '');
+  });
+  const PP_COLS = ['Comprobante', 'Pago', 'IMEI', 'Estado', 'Supervisor', 'Promotor', 'Asesor', 'PDV', 'Modelo', 'Monto', 'Adicional', 'Total', 'Motivo adicional'];
+  function celdasImei(it) {
+    return [el('td', {}, [it.imei, it.buscado ? el('span', { class: 'tag', text: 'buscado' }) : null, it.ajuste ? el('span', { class: 'tag', text: 'ajuste' }) : null]),
+      el('td', {}, [it.estado ? pill(it.estado) : el('span', { class: 'muted', text: 'Otro corte' })]),
+      el('td', { text: it.supervisor }), el('td', { text: it.promotor }), el('td', { text: it.asesor }), el('td', { text: it.pdv }), el('td', { text: it.modelo }),
+      el('td', { class: 'num', text: it.monto === null || it.monto === undefined ? '—' : fmtS(it.monto) }),
+      el('td', { class: 'num', text: it.adicional === null || it.adicional === undefined ? '—' : fmtS(it.adicional) }),
+      el('td', { class: 'num', text: fmtS(it.total) }),
+      el('td', { class: 'corto', title: it.motivoAdicional || '' }, [el('span', { text: it.motivoAdicional || 'Sin adicional' })])];
+  }
+  function pintarPP() {
+    const r = S.pp;
+    $('ppRes').hidden = false;
+    $('ppTitulo').textContent = fmtN(r.buscados) + ' IMEI · ' + fmtN(r.totalPagos) + (r.totalPagos === 1 ? ' pago' : ' pagos') + (r.sinPagoTotal ? ' · ' + fmtN(r.sinPagoTotal) + ' sin pago' : '');
+    const av = $('ppAvisos'); av.textContent = '';
+    if (r.truncado) av.appendChild(el('div', { class: 'nf', text: 'Se muestran los 300 pagos más recientes de ' + fmtN(r.totalPagos) + '. Acota la búsqueda para ver el resto.' }));
+    if (r.sinPagoTotal > r.sinPago.length) av.appendChild(el('div', { class: 'nf', text: 'Se muestran 500 de ' + fmtN(r.sinPagoTotal) + ' IMEI sin pago.' }));
+    if (r.noEncontrados.length) av.appendChild(el('div', { class: 'nf' }, [el('b', { text: r.noEncontrados.length + ' IMEI sin coincidencia: ' }), r.noEncontrados.slice(0, 200).join(', ')]));
+    if (r.dniSinResultado.length) av.appendChild(el('div', { class: 'nf', text: r.dniSinResultado.length + ' DNI sin resultados.' }));
+    if (r.invalidos.length) av.appendChild(el('div', { class: 'nf' }, [el('b', { text: 'No son IMEI ni DNI y se ignoraron: ' }), r.invalidos.join(', ')]));
+    const t = $('ppTabla'); t.textContent = '';
+    t.appendChild(el('thead', {}, [el('tr', {}, PP_COLS.map(c => el('th', { class: ['Monto', 'Adicional', 'Total'].indexOf(c) >= 0 ? 'num' : '', text: c })))]));
+    const tb = el('tbody'); const minis = [];
+    r.grupos.forEach(g => {
+      g.imeis.forEach((it, i) => {
+        const tds = [];
+        if (i === 0) {
+          const sust = el('td', { class: 'sust', rowspan: String(g.imeis.length) });
+          if (g.comprobantes.length) g.comprobantes.forEach(n => {
+            minis.push(n);
+            const img = el('img', { alt: 'Comprobante ' + g.id, 'data-mini': n, onclick: ev => { $('bigImg').src = ev.target.src; $('big').hidden = false; } });
+            if (S.minis[n]) img.src = S.minis[n]; else { img.hidden = true; sust.appendChild(el('div', { class: 'ph', 'data-ph': n, text: 'Cargando…' })); }
+            sust.appendChild(img);
+          });
+          else sust.appendChild(el('div', { class: 'ph', text: g.metodo === 'LIGO' ? 'LIGO: sin imagen' : 'Sin comprobante' }));
+          tds.push(sust);
+          tds.push(el('td', { class: 'pagoc', rowspan: String(g.imeis.length) }, [el('b', { text: g.id }),
+            el('div', { class: 'muted', text: (g.metodo || '—') + ' · corte ' + (g.corte || '—') }),
+            el('div', { style: 'margin:6px 0' }, [pill(g.estadoPago)]), el('div', { class: 'muted', text: g.asesor }),
+            el('div', { class: 'tot', text: fmtS(g.total) }), el('div', { class: 'muted', text: g.imeis.length + (g.imeis.length === 1 ? ' IMEI en este pago' : ' IMEI en este pago') })]));
+        }
+        tb.appendChild(el('tr', { class: it.buscado ? 'buscado' : '' }, tds.concat(celdasImei(it))));
+      });
+    });
+    r.sinPago.forEach((it, i) => {
+      const tds = i === 0 ? [el('td', { class: 'sust', rowspan: String(r.sinPago.length) }, [el('span', { class: 'muted', text: '—' })]),
+        el('td', { class: 'pagoc', rowspan: String(r.sinPago.length) }, [el('b', { text: 'Sin pago' }), el('div', { class: 'muted', text: 'IMEI todavía sin ID de pago' })])] : [];
+      tb.appendChild(el('tr', { class: 'buscado' }, tds.concat(celdasImei(it))));
+    });
+    if (!r.grupos.length && !r.sinPago.length) tb.appendChild(el('tr', {}, [el('td', { colspan: String(PP_COLS.length), class: 'muted', text: 'Sin resultados.' })]));
+    t.appendChild(tb);
+    cargarMinis(Array.from(new Set(minis)));
+  }
+
+  // Excel con imágenes: una fila por IMEI; las columnas del pago se combinan por grupo.
+  const MAX_COMPROBANTES_XLSX = 50;
+  function tamanoImagen(dataUrl) {
+    return new Promise(ok => { const im = new Image(); im.onload = () => ok([im.naturalWidth || 150, im.naturalHeight || 200]); im.onerror = () => ok([150, 200]); im.src = dataUrl; });
+  }
+  function bytesDeDataUrl(u) {
+    const b = atob(u.split(',')[1]); const a = new Uint8Array(b.length);
+    for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i);
+    return a;
+  }
+  $('ppDl').addEventListener('click', () => {
+    const r = S.pp; if (!r) return;
+    const conImagen = r.grupos.filter(g => g.comprobantes.length).slice(0, MAX_COMPROBANTES_XLSX).map(g => g.comprobantes[0]);
+    msg('msgPP', 'Preparando el Excel con ' + conImagen.length + ' comprobantes…');
+    cargarMinis(conImagen, () => generarExcelPP(r, conImagen).then(() => {
+      const omitidos = r.grupos.filter(g => g.comprobantes.length).length - conImagen.length;
+      msg('msgPP', 'Excel descargado.' + (omitidos > 0 ? ' Incluye los primeros ' + MAX_COMPROBANTES_XLSX + ' comprobantes; ' + omitidos + ' pagos van sin imagen.' : ''));
+    }));
+  });
+  async function generarExcelPP(r, conImagen) {
+    const cols = ['COMPROBANTE', 'ID_PAGO', 'METODO', 'ESTADO_PAGO', 'CORTE', 'TOTAL_PAGO', 'IMEI', 'BUSCADO', 'ESTADO', 'SUPERVISOR', 'PROMOTOR', 'ASESOR', 'PDV', 'MODELO', 'MONTO', 'ADICIONAL', 'TOTAL', 'MOTIVO_ADICIONAL'];
+    const anchos = [16, 20, 8, 11, 11, 11, 18, 9, 11, 26, 26, 30, 18, 18, 9, 10, 9, 30];
+    const filas = [], merges = [], alturas = {}, imgs = [];
+    const incluir = {}; conImagen.forEach(n => { incluir[n] = 1; });
+    let rn = 2; // fila de Excel (1 = encabezado)
+    const fila = (g, it, primera) => [primera ? (g && g.comprobantes.length ? (incluir[g.comprobantes[0]] && S.minis[g.comprobantes[0]] ? '' : 'Sin imagen (límite de ' + MAX_COMPROBANTES_XLSX + ')') : 'Sin comprobante') : '',
+      g ? g.id : 'Sin pago', g ? g.metodo : '', g ? g.estadoPago : '', g ? g.corte : '', g ? g.total : '',
+      it.imei, it.buscado ? 'Sí' : '', it.estado, it.supervisor, it.promotor, it.asesor, it.pdv, it.modelo, it.monto, it.adicional, it.total, it.motivoAdicional || 'Sin adicional'];
+    for (const g of r.grupos.concat(r.sinPago.length ? [null] : [])) {
+      const items = g ? g.imeis : r.sinPago;
+      const ini = rn;
+      items.forEach((it, i) => { filas.push(fila(g, it, i === 0)); rn++; });
+      const fin = rn - 1;
+      if (fin > ini) for (let c = 0; c < 6; c++) merges.push(colRef(c) + ini + ':' + colRef(c) + fin);
+      const n = g && g.comprobantes.length ? g.comprobantes[0] : '';
+      if (n && incluir[n] && S.minis[n]) {
+        const [w, h] = await tamanoImagen(S.minis[n]);
+        const ancho = 100, alto = Math.round(ancho * h / w);
+        imgs.push({ fila: ini, bytes: bytesDeDataUrl(S.minis[n]), ext: S.minis[n].indexOf('image/png') > 0 ? 'png' : 'jpeg', w: ancho, h: alto });
+        const pt = (alto + 10) * 0.75, porFila = Math.max(18, pt / items.length);
+        for (let k = ini; k <= fin; k++) alturas[k] = porFila;
+      }
+    }
+    descargarXlsxImagenes(cols, anchos, filas, merges, alturas, imgs, nombreArchivo('consulta_por_pago', 'xlsx'), ['IMEI', 'ID_PAGO']);
+  }
+  function descargarXlsxImagenes(cols, anchos, filas, merges, alturas, imgs, nombre, texto) {
+    const X = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+    const celda = (v, c, r) => {
+      const ref = colRef(c) + r;
+      if (v === null || v === undefined || v === '') return '';
+      if (r > 1 && typeof v === 'number' && isFinite(v) && texto.indexOf(cols[c]) < 0) return '<c r="' + ref + '" s="2"><v>' + v + '</v></c>';
+      return '<c r="' + ref + '" t="inlineStr" s="' + (r === 1 ? 1 : 2) + '"><is><t xml:space="preserve">' + xmlEsc(v) + '</t></is></c>';
+    };
+    const rows = [cols].concat(filas).map((f, i) => {
+      const r = i + 1, ht = alturas[r] ? ' ht="' + alturas[r].toFixed(1) + '" customHeight="1"' : '';
+      return '<row r="' + r + '"' + ht + '>' + f.map((v, c) => celda(v, c, r)).join('') + '</row>';
+    }).join('');
+    const hoja = X + '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+      '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' +
+      '<cols>' + anchos.map((w, i) => '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>').join('') + '</cols>' +
+      '<sheetData>' + rows + '</sheetData>' +
+      (merges.length ? '<mergeCells count="' + merges.length + '">' + merges.map(m => '<mergeCell ref="' + m + '"/>').join('') + '</mergeCells>' : '') +
+      (imgs.length ? '<drawing r:id="rId1"/>' : '') + '</worksheet>';
+    const EMU = 9525;
+    const dibujo = X + '<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+      imgs.map((im, i) => '<xdr:oneCellAnchor><xdr:from><xdr:col>0</xdr:col><xdr:colOff>' + 4 * EMU + '</xdr:colOff><xdr:row>' + (im.fila - 1) + '</xdr:row><xdr:rowOff>' + 4 * EMU + '</xdr:rowOff></xdr:from>' +
+        '<xdr:ext cx="' + im.w * EMU + '" cy="' + im.h * EMU + '"/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="' + (i + 2) + '" name="Comprobante ' + (i + 1) + '"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr>' +
+        '<xdr:blipFill><a:blip r:embed="rId' + (i + 1) + '"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill>' +
+        '<xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + im.w * EMU + '" cy="' + im.h * EMU + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor>').join('') + '</xdr:wsDr>';
+    const archivos = [
+      { n: '[Content_Types].xml', d: X + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpeg" ContentType="image/jpeg"/><Default Extension="png" ContentType="image/png"/>' +
+        '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+        '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+        (imgs.length ? '<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>' : '') + '</Types>' },
+      { n: '_rels/.rels', d: X + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>' },
+      { n: 'xl/workbook.xml', d: X + '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Por pago" sheetId="1" r:id="rId1"/></sheets></workbook>' },
+      { n: 'xl/_rels/workbook.xml.rels', d: X + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>' },
+      { n: 'xl/styles.xml', d: X + '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+        '<cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>' },
+      { n: 'xl/worksheets/sheet1.xml', d: hoja }
+    ];
+    if (imgs.length) {
+      archivos.push({ n: 'xl/worksheets/_rels/sheet1.xml.rels', d: X + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing1.xml"/></Relationships>' });
+      archivos.push({ n: 'xl/drawings/drawing1.xml', d: dibujo });
+      archivos.push({ n: 'xl/drawings/_rels/drawing1.xml.rels', d: X + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+        imgs.map((im, i) => '<Relationship Id="rId' + (i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/image' + (i + 1) + '.' + im.ext + '"/>').join('') + '</Relationships>' });
+      imgs.forEach((im, i) => archivos.push({ n: 'xl/media/image' + (i + 1) + '.' + im.ext, b: im.bytes }));
+    }
+    const a = el('a', { href: URL.createObjectURL(zip(archivos)), download: nombre }); document.body.appendChild(a); a.click(); a.remove();
+  }
+
   // ---------------------------------------------------------- panel GTM
   function tabla(id, cabeceras, filas) {
     const t = $(id); t.textContent = '';
@@ -555,7 +806,8 @@ var PLATAFORMA_API_URL = 'https://script.google.com/macros/s/AKfycbyoIlz2hMXZlQX
     [[fmtN(r.imei), 'IMEI vigentes'], [r.pctPagado + ' %', 'Pagado'], [fmtN(r.estados['Pagado']), 'Pagados'],
       [fmtN(r.pendientes), 'Pendientes (No pagado + Observado)'], [fmtN(r.estados['Inválido']), 'Inválidos (sin pago)'],
       [fmtS(r.montoPagado), 'Monto pagado'], [fmtS(r.montoPendiente), 'Monto pendiente'],
-      [fmtN(r.prioridadPdv['Alta']), 'PDV en prioridad Alta'], [fmtN(r.sinPdv), 'IMEI sin PDV']].forEach(x => k.appendChild(kpi(x[0], x[1])));
+      [fmtN(r.prioridadPdv['Alta']), 'PDV en prioridad Alta'], [fmtN(r.sinPdv), 'IMEI sin PDV'],
+      [fmtS(r.adicionalPagado || 0), 'Adicionales pagados'], [fmtN(r.adicionalesNoAprobados || 0), 'Adicionales no aprobados']].forEach(x => k.appendChild(kpi(x[0], x[1])));
     $('pReglas').textContent = p.reglas + ' Días contados al ' + p.hoy + '.';
     const cols = [['PDV / Grupo', 'grupo'], ['Prioridad', f => pill(f.prioridad)], ['Supervisor principal', 'supervisor'], ['IMEI', 'imei', 1],
       ['Pagado', 'pagado', 1], ['No pagado', 'noPagado', 1], ['Observado', 'observado', 1], ['Inválido', 'invalido', 1],
@@ -665,7 +917,8 @@ var PLATAFORMA_API_URL = 'https://script.google.com/macros/s/AKfycbyoIlz2hMXZlQX
       { nombre: 'FLUJO', cols: ['FECHA', 'TIPO', 'DETALLE', 'ENTRADA', 'SALIDA', 'SALDO', 'ID'], filas: f.linea.map(l => [l.fecha, l.tipo, l.detalle, l.entrada, l.salida, l.saldo, l.id]) },
       { nombre: 'REGISTROS', cols: ['ID', 'REGISTRADO', 'TIPO', 'FECHA', 'MONTO', 'CORREO', 'MOTIVO', 'REFERENCIA', 'POR', 'ESTADO', 'ANULADO', 'ANULADO_POR', 'MOTIVO_ANULACION'],
         filas: f.registros.map(r => [r.id, r.registrado, r.tipoNombre, r.fecha, r.monto, r.correo, r.motivo, r.referencia, r.por, r.estado, r.anulado, r.anuladoPor, r.motivoAnulacion]) },
-      { nombre: 'PAGOS_CORTES', cols: ['FECHA_CORTE', 'IMEI_PAGADOS', 'MONTO', 'CASH', 'LIGO', 'OTROS'], filas: f.cortes.map(c => [c.fecha, c.imei, c.monto, c.cash, c.ligo, c.otros]) },
+      { nombre: 'PAGOS_CORTES', cols: ['FECHA_CORTE', 'IMEI_PAGADOS', 'INCENTIVOS', 'ADICIONALES', 'TOTAL', 'CASH', 'LIGO', 'OTROS'],
+        filas: f.cortes.map(c => [c.fecha, c.imei, c.base === undefined ? c.monto : c.base, c.adicional || 0, c.monto, c.cash, c.ligo, c.otros]) },
       { nombre: 'RESUMEN', cols: ['CONCEPTO', 'MONTO'], filas: [['Entradas (abonos de VIVO)', f.totales.entradas], ['Salidas por pagos de cortes', f.totales.salidasCortes],
         ['Salidas por pagos por correo', f.totales.salidasCorreo], ['Saldo', f.totales.saldo], ['Fecha', f.hoy]] }
     ], nombreArchivo('flujo_caja', 'xlsx'));
