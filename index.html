@@ -165,9 +165,6 @@
             <div style="height:10px"></div>
             <label for="ppRef">Nombre o referencia (opcional)</label>
             <input id="ppRef" placeholder="Asesor, promotor, supervisor, PDV o ID de pago">
-            <div style="height:10px"></div>
-            <label for="ppEstado">Estado</label>
-            <select id="ppEstado"><option value="">Todos los estados</option></select>
           </div>
         </div>
         <div class="grid g4" style="margin-top:12px">
@@ -396,7 +393,6 @@ var PLATAFORMA_API_URL = 'https://script.google.com/macros/s/AKfycbyoIlz2hMXZlQX
       llenar($('ppSup'), o.supervisores, 'Todos los supervisores');
       llenar($('ppPro'), o.promotores, 'Todos los promotores');
       llenar($('ppArch'), o.archivos, 'Todos los archivos');
-      llenar($('ppEstado'), o.estados, 'Todos los estados');
     }, null, 'msgConsulta');
   }
   function contarImeis() {
@@ -623,14 +619,14 @@ var PLATAFORMA_API_URL = 'https://script.google.com/macros/s/AKfycbyoIlz2hMXZlQX
     msg('msgPP', 'Consultando…');
     // "Ver todo": todos los pagos con los filtros elegidos, sin IMEI, DNI ni referencia.
     const c = { imeis: todo ? '' : $('ppTexto').value, dni: todo ? '' : $('ppDni').value, referencia: todo ? '' : $('ppRef').value,
-      supervisor: $('ppSup').value, promotor: $('ppPro').value, archivo: $('ppArch').value, estado: $('ppEstado').value, todo: !!todo };
+      supervisor: $('ppSup').value, promotor: $('ppPro').value, archivo: $('ppArch').value, todo: !!todo };
     run('apiPorPago', [S.token, c], r => { msg('msgPP', ''); S.pp = r; pintarPP(); }, todo ? $('ppTodo') : $('ppConsultar'), 'msgPP');
   }
   $('ppConsultar').addEventListener('click', () => consultarPP(false));
   $('ppTodo').addEventListener('click', () => consultarPP(true));
   $('ppLimpiar').addEventListener('click', () => {
     ['ppTexto', 'ppDni', 'ppRef'].forEach(i => { $(i).value = ''; });
-    ['ppSup', 'ppPro', 'ppArch', 'ppEstado'].forEach(i => { $(i).value = ''; });
+    ['ppSup', 'ppPro', 'ppArch'].forEach(i => { $(i).value = ''; });
     contarPP(); $('ppRes').hidden = true; msg('msgPP', '');
   });
   const PP_COLS = ['Comprobante', 'Pago', 'IMEI', 'Estado', 'Supervisor', 'Promotor', 'Asesor', 'PDV', 'Modelo', 'Monto', 'Adicional', 'Total', 'Motivo adicional'];
