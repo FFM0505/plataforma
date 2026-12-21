@@ -77,6 +77,34 @@
     td.pagoc{width:190px;border-right:1px solid var(--line);background:#fbfaf8} .tot{font-size:18px;font-weight:bold;margin-top:6px}
     tr.buscado td:not(.sust):not(.pagoc){background:#fffbea} .tag{display:inline-block;font-size:10px;background:var(--brand-soft);border-radius:4px;padding:0 5px;margin-left:4px;color:var(--mute)}
     dl.kv{display:grid;grid-template-columns:150px 1fr;gap:4px 10px;margin:0;font-size:13px} dl.kv dt{color:var(--mute)} dl.kv dd{margin:0}
+    /* back office (pensado para el celular) */
+    .bo{max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+    .bo h2{font-size:24px;margin:0}
+    .bo .tarjeta{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+    .bo .fila{display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .bo .col{display:flex;flex-direction:column;min-width:0}
+    .bo .lbl{font-size:12px;color:var(--mute)} .bo .dato{font-size:16px;font-weight:bold;overflow-wrap:anywhere}
+    .bo .monto{font-size:20px;font-weight:bold;white-space:nowrap}
+    .bo .chip{font-size:11px;font-weight:bold;background:var(--brand-soft);border-radius:6px;padding:2px 8px}
+    .bo .caja{background:var(--soft);border-radius:10px;padding:8px 8px 8px 12px}
+    .bo .lista{background:#fff;border:1px solid var(--line);border-radius:14px;padding:2px 14px}
+    .bo .lista>div{padding:10px 0;border-bottom:1px solid var(--line)} .bo .lista>div:last-child{border-bottom:0}
+    .bo .grande{min-height:48px;width:100%;border-radius:12px;font-size:16px;font-weight:bold}
+    .bo .medio{min-height:44px;width:100%;border-radius:12px;background:#fff;color:var(--ink);border:1px solid var(--line)}
+    .bo .cop{min-height:44px;min-width:92px;border:1px solid var(--brand);background:#fff;color:var(--brand);border-radius:10px;font-weight:bold;cursor:pointer;flex:none}
+    .bo .cop.si{background:var(--brand);color:#fff}
+    .bo .volver{background:none;border:0;color:var(--mute);min-height:44px;padding:0;text-align:left;cursor:pointer;align-self:flex-start}
+    .bo .subtabs{display:flex;gap:6px;flex-wrap:wrap} .bo .subtabs button{min-height:40px;border-radius:999px;border:1px solid var(--line);background:#fff;padding:0 14px;color:var(--mute);cursor:pointer;white-space:nowrap}
+    .bo .subtabs button[aria-pressed="true"]{background:var(--brand);color:#fff;border-color:var(--brand);font-weight:bold}
+    .bo .opc{display:flex;align-items:center;gap:12px;text-align:left;min-height:52px;padding:10px 14px;background:#fff;border:1px solid var(--line);border-radius:12px;width:100%;cursor:pointer}
+    .bo .opc[aria-pressed="true"]{border:2px solid var(--brand)}
+    .bo .r{width:20px;height:20px;border-radius:50%;border:2px solid var(--brand);flex:none;display:grid;place-items:center}
+    .bo .opc[aria-pressed="true"] .r::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--brand)}
+    .bo .foto{display:flex;gap:12px;align-items:center} .bo .foto img{width:96px;height:140px;object-fit:cover;border-radius:10px;border:1px solid var(--line);cursor:zoom-in}
+    .bo .aviso{border-radius:12px;padding:12px 14px;font-size:14px} .bo .aviso.ok{background:var(--ok-bg);color:var(--ok)} .bo .aviso.warn{background:var(--warn-bg);color:var(--warn)}
+    .bo textarea{font-family:inherit;font-size:16px}
+    .p-Pendiente{background:var(--brand-soft);color:#4a4a48}.p-Con-evidencia{background:var(--ok-bg);color:var(--ok)}
+    .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--brand);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:30;max-width:90vw}
     @media(max-width:820px){.g2,.g4,.forms,.forms .campos{grid-template-columns:1fr}.roles{grid-template-columns:1fr}dl.kv{grid-template-columns:1fr}}
   </style>
 </head>
@@ -91,8 +119,13 @@
       <button type="button" class="rol" data-rol="gtm" aria-pressed="false">GTM</button>
       <button type="button" class="rol" data-rol="tesoreria" aria-pressed="false">Tesorería</button>
       <button type="button" class="rol" data-rol="admin" aria-pressed="false">Administrador</button>
+      <button type="button" class="rol" data-rol="backoffice" aria-pressed="false">Back Office</button>
     </div>
     <form id="form">
+      <div id="boNombreCaja" hidden style="margin-bottom:12px">
+        <label for="boNombre">Tu nombre</label>
+        <select id="boNombre"><option value="">Elige tu nombre</option></select>
+      </div>
       <label for="clave">Contraseña</label>
       <input id="clave" type="password" autocomplete="current-password" maxlength="200" required>
       <button class="btn" id="entrar" type="submit">Ingresar</button>
@@ -110,6 +143,8 @@
       <button class="tab" role="tab" data-tab="porpago" aria-selected="false" hidden>Por pago</button>
       <button class="tab" role="tab" data-tab="panel" aria-selected="false" hidden>Panel GTM</button>
       <button class="tab" role="tab" data-tab="flujo" aria-selected="false" hidden>Flujo de caja</button>
+      <button class="tab" role="tab" data-tab="abonar" aria-selected="false" hidden>Por abonar</button>
+      <button class="tab" role="tab" data-tab="abonos" aria-selected="false" hidden>Abonos</button>
       <button class="tab" role="tab" data-tab="admin" aria-selected="false" hidden>Administración</button>
     </nav>
 
@@ -244,6 +279,49 @@
     </section>
 
     <!-- ADMIN -->
+    <!-- POR ABONAR (Back Office) -->
+    <section id="tab-abonar" hidden><div class="bo" id="boApp"></div></section>
+
+    <!-- ABONOS (Administrador) -->
+    <section id="tab-abonos" hidden>
+      <div class="card">
+        <h2>Cargar pagos aprobados</h2>
+        <p class="muted">Elige el Excel de pagos aprobados. Se lee la hoja <b>CASH</b> en tu navegador y solo se sube lo que necesita el Back Office (sin DNI). Un ID de pago que ya se cargó no se vuelve a cargar.</p>
+        <input id="abArchivo" type="file" accept=".xlsx">
+        <div id="abPrevia"></div>
+        <p id="msgAbCarga" class="msg" role="status" aria-live="polite"></p>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <h2>LIGO por corte</h2>
+        <p class="muted">LIGO es una recarga masiva: cuando se haga la recarga del corte, márcalo como pagado y todos sus IMEI pasan a Pagado.</p>
+        <div class="tablewrap"><table id="abLigo"></table></div>
+        <p id="msgAbLigo" class="msg" role="status" aria-live="polite"></p>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <h2>Pagos realizados</h2>
+        <p class="muted">Descarga el Excel con el mismo formato de siempre (con las constancias en SUSTENTO PAGO). Te pedirá el mismo Excel de pagos aprobados que cargaste: se completa en tu computadora, así el DNI y las cuentas no pasan por la nube.</p>
+        <div class="tablewrap"><table id="abCortes"></table></div>
+        <input id="abRealArchivo" type="file" accept=".xlsx" hidden>
+        <p id="msgAbReal" class="msg" role="status" aria-live="polite"></p>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <h2>Back Office</h2>
+        <p class="muted">Cada nombre de la columna RESPONSABLE es un usuario. Ponle su contraseña (mínimo 10 caracteres); se guarda cifrada. No la escribas en chats ni correos.</p>
+        <div class="tablewrap"><table id="abResp"></table></div>
+        <p id="msgAbResp" class="msg" role="status" aria-live="polite"></p>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <div class="row" style="justify-content:space-between"><h2 style="margin:0">Abonos</h2><button class="btn sec min" id="abActualizar" type="button">Actualizar</button></div>
+        <div class="kpis" id="abKpis"></div>
+        <div class="row" style="margin-bottom:10px">
+          <select id="abFEstado" style="width:auto"><option value="">Todos los estados</option><option>Pendiente</option><option>Con evidencia</option><option>Observado</option></select>
+          <select id="abFResp" style="width:auto"><option value="">Todos los Back Office</option></select>
+        </div>
+        <div class="tablewrap" style="max-height:560px"><table id="abTabla"></table></div>
+        <p id="msgAb" class="msg" role="status" aria-live="polite"></p>
+      </div>
+    </section>
+
     <section id="tab-admin" hidden>
       <div class="card">
         <h2>Administración</h2>
@@ -264,6 +342,8 @@
   <div id="hBody"></div>
 </div></div>
 <div id="big" class="big" hidden><img id="bigImg" alt="Comprobante ampliado"></div>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<input type="file" id="boFile" accept="image/*" hidden>
 
 <script>
 /* Conexión con Google. Dentro de Apps Script se usa google.script.run. En la página
@@ -328,22 +408,43 @@ var PLATAFORMA_API_URL = 'https://script.google.com/macros/s/AKfycbyoIlz2hMXZlQX
   }
 
   // ---------------------------------------------------------- login
-  document.querySelectorAll('.rol').forEach(b => b.addEventListener('click', () => {
-    S.rol = b.dataset.rol;
-    document.querySelectorAll('.rol').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  function elegirRol(rol) {
+    S.rol = rol;
+    document.querySelectorAll('.rol').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.rol === rol)));
+    $('boNombreCaja').hidden = rol !== 'backoffice';
+    if (rol === 'backoffice') {
+      run('apiBoNombres', [], ns => {
+        const sel = $('boNombre'), antes = sel.value || leerLocal('bo_nombre');
+        sel.textContent = ''; sel.appendChild(el('option', { value: '', text: ns.length ? 'Elige tu nombre' : 'Aún no hay Back Office con contraseña' }));
+        ns.forEach(n => sel.appendChild(el('option', { value: n, text: n })));
+        if (antes && ns.indexOf(antes) >= 0) sel.value = antes;
+      }, null, 'msgLogin');
+    }
     $('clave').focus();
-  }));
+  }
+  document.querySelectorAll('.rol').forEach(b => b.addEventListener('click', () => elegirRol(b.dataset.rol)));
   $('form').addEventListener('submit', e => {
     e.preventDefault();
     msg('msgLogin', 'Verificando…');
-    run('apiLogin', [S.rol, $('clave').value], r => {
+    if (S.rol === 'backoffice') {
+      if (!$('boNombre').value) { msg('msgLogin', 'Elige tu nombre.', true); return; }
+      run('apiLoginBo', [$('boNombre').value, $('clave').value], r => {
+        escribirLocal('bo_nombre', r.usuario);
+        escribirLocal('bo_sesion', JSON.stringify({ token: r.token, usuario: r.usuario, vence: Date.now() + (r.venceEnMinutos - 5) * 60000 }));
+        entrar(r);
+      }, $('entrar'), 'msgLogin');
+      return;
+    }
+    run('apiLogin', [S.rol, $('clave').value], entrar, $('entrar'), 'msgLogin');
+  });
+  function entrar(r) {
       if (!r || !r.token) { msg('msgLogin', 'La plataforma respondió de forma inesperada. Avisa al administrador.', true); return; }
-      S.token = r.token; S.permisos = r.permisos || [];
+      S.token = r.token; S.permisos = r.permisos || []; S.usuario = r.usuario || '';
       $('clave').value = ''; msg('msgLogin', '');
       $('login').hidden = true; $('app').hidden = false;
-      $('rolInfo').textContent = 'Ingresaste como ' + r.nombreRol;
-      mostrarCarga(r.carga);
-      const PERM = { consulta: 'consulta', porpago: 'porpago', panel: 'panel', flujo: 'flujo', admin: 'admin' };
+      $('rolInfo').textContent = 'Ingresaste como ' + r.nombreRol + (r.usuario ? ' · ' + r.usuario : '');
+      if (r.rol === 'backoffice') $('cargaInfo').textContent = 'Back Office'; else mostrarCarga(r.carga);
+      const PERM = { consulta: 'consulta', porpago: 'porpago', panel: 'panel', flujo: 'flujo', abonar: 'abonar', abonos: 'abonos', admin: 'admin' };
       let primera = '';
       Object.keys(PERM).forEach(t => {
         const ok = S.permisos.indexOf(PERM[t]) >= 0;
@@ -352,10 +453,12 @@ var PLATAFORMA_API_URL = 'https://script.google.com/macros/s/AKfycbyoIlz2hMXZlQX
       });
       if (S.permisos.indexOf('consulta') >= 0 || S.permisos.indexOf('porpago') >= 0) cargarOpciones();
       abrirTab(primera || 'consulta');
-    }, $('entrar'), 'msgLogin');
-  });
+  }
+  function leerLocal(k) { try { return localStorage.getItem(k) || ''; } catch (_) { return ''; } }
+  function escribirLocal(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (_) {} }
   function salir(aviso) {
     const t = S.token; S.token = ''; S.res = null; S.panel = null; S.opciones = null; S.flujo = null; S.pp = null; S.minis = {};
+    S.bo = null; S.ab = null; escribirLocal('bo_sesion', null); escribirLocal('bo_pago_abierto', null);
     $('app').hidden = true; $('login').hidden = false; $('resultado').hidden = true; $('hist').hidden = true;
     msg('msgLogin', aviso || 'Sesión cerrada.', !!aviso);
     if (t) google.script.run.apiSalir(t);
@@ -370,7 +473,9 @@ var PLATAFORMA_API_URL = 'https://script.google.com/macros/s/AKfycbyoIlz2hMXZlQX
   document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => abrirTab(t.dataset.tab)));
   function abrirTab(n) {
     document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', String(t.dataset.tab === n)));
-    ['consulta', 'porpago', 'panel', 'flujo', 'admin'].forEach(x => { $('tab-' + x).hidden = x !== n; });
+    ['consulta', 'porpago', 'panel', 'flujo', 'abonar', 'abonos', 'admin'].forEach(x => { $('tab-' + x).hidden = x !== n; });
+    if (n === 'abonar') cargarBo();
+    if (n === 'abonos') cargarAbonos();
     if (n === 'panel' && !S.panel) cargarPanel();
     if (n === 'admin') cargarAdmin();
     if (n === 'flujo') cargarFlujo();
@@ -949,6 +1054,528 @@ var PLATAFORMA_API_URL = 'https://script.google.com/macros/s/AKfycbyoIlz2hMXZlQX
       msg('msgAdmin', aviso);
       S.panel = null; S.flujo = null; mostrarCarga(r.resumen); cargarOpciones(); cargarAdmin(aviso);
     }, boton, 'msgAdmin');
+  }
+  // ---------------------------------------------------------- Back Office: por abonar
+  // Pantallas pensadas para el celular. Los datos de pago se muestran solo mientras el pago está pendiente.
+  const esc = v => String(v === null || v === undefined ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const soles = v => 'S/ ' + Number(v || 0).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const grupos = (t, n) => String(t || '').replace(new RegExp('(\\d{' + n + '})(?=\\d)', 'g'), '$1 ');
+  const MOTIVOS_BO = ['Los datos no coinciden con el titular', 'Llegué al límite y no tiene otro método', 'La cuenta no existe o rechazó el abono', 'Otro motivo'];
+  function toast(t) { const e = $('toast'); e.textContent = t; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { e.hidden = true; }, 2200); }
+
+  function cargarBo(luego) {
+    if (!S.bo) $('boApp').innerHTML = '<p class="muted">Cargando tus pagos…</p>';
+    run('apiMisAbonos', [S.token], r => {
+      S.bo = Object.assign(S.bo || { pant: 'lista', tab: 'Pendiente', copiado: '' }, { abonos: r.abonos });
+      if (S.compartida && !luego) usarCompartida();
+      else if (luego) luego(); else pintarBo();
+    }, null, null);
+  }
+  const boPago = id => (S.bo.abonos || []).find(a => a.id === id);
+  function boIr(pant, extra) {
+    Object.assign(S.bo, { pant: pant, copiado: '' }, extra || {});
+    escribirLocal('bo_pago_abierto', pant === 'detalle' || pant === 'constancia' || pant === 'observar' ? S.bo.sel : null);
+    pintarBo(); window.scrollTo(0, 0);
+  }
+  function botonCopiar(texto, clave) {
+    const si = S.bo.copiado === clave;
+    return '<button type="button" class="cop' + (si ? ' si' : '') + '" data-copiar="' + esc(texto) + '" data-clave="' + esc(clave) + '">' + (si ? 'Copiado' : 'Copiar') + '</button>';
+  }
+  function datoLista(a) {
+    const m = String(a.metodoPref || '').toLowerCase();
+    if (/cuenta|transfer|interban/.test(m) && !/yape|plin/.test(m) && (a.cci || a.cuenta)) return a.cci ? ['CCI', grupos(a.cci, 4), a.cci] : ['Cuenta ' + a.banco, a.cuenta, a.cuenta.replace(/\D/g, '')];
+    return ['Celular', grupos(a.telefono, 3), a.telefono];
+  }
+
+  function boLista() {
+    const ab = S.bo.abonos;
+    const n = e => ab.filter(a => a.estado === e).length;
+    const pend = ab.filter(a => a.estado === 'Pendiente');
+    const ver = ab.filter(a => a.estado === S.bo.tab);
+    const nombres = { 'Pendiente': 'Pendientes', 'Con evidencia': 'Con evidencia', 'Observado': 'Observados' };
+    let h = '<div><h2>Por abonar</h2><p class="muted" style="margin:2px 0 0">Asignados a ti · ' + pend.length + ' pendientes · ' + soles(pend.reduce((s, a) => s + a.monto, 0)) + '</p></div>' +
+      (S.compartida ? '<div class="aviso warn">Recibimos una constancia. Abre el pago al que corresponde para registrarla.</div>' : '') +
+      '<div class="subtabs">' + Object.keys(nombres).map(t => '<button type="button" data-bo-tab="' + t + '" aria-pressed="' + (S.bo.tab === t) + '">' + nombres[t] + ' ' + n(t) + '</button>').join('') + '</div>';
+    if (!ver.length) return h + '<p class="muted">No hay pagos en esta lista.</p>';
+    return h + ver.map(a => {
+      let cuerpo;
+      if (a.estado === 'Pendiente') {
+        const d = datoLista(a);
+        cuerpo = '<div class="fila caja"><div class="col"><span class="lbl">' + esc(d[0]) + '</span><span class="dato">' + esc(d[1]) + '</span></div>' + botonCopiar(d[2], 'l' + a.id) + '</div>' +
+          '<button type="button" class="btn grande" data-bo-abrir="' + esc(a.id) + '">Abonar y subir constancia</button>';
+      } else if (a.estado === 'Con evidencia') {
+        cuerpo = '<div class="fila"><span class="pill p-Con-evidencia">Con evidencia · ' + esc(String(a.registrado).slice(11, 16)) + '</span>' +
+          (a.puedeDeshacer ? '<button type="button" class="btn sec min" data-bo-deshacer="' + esc(a.id) + '">Deshacer</button>' : '') + '</div>';
+      } else {
+        cuerpo = '<div class="aviso warn"><b>' + esc(a.motivo) + '</b>' + (a.comentario ? '<br>' + esc(a.comentario) : '') + '</div>' +
+          (a.puedeDeshacer ? '<button type="button" class="btn sec min" data-bo-deshacer="' + esc(a.id) + '">Deshacer</button>' : '');
+      }
+      return '<div class="tarjeta"><div class="fila" style="align-items:flex-start"><div class="col"><span class="dato">' + esc(a.asesor) + '</span><span class="lbl">' + esc(a.id) + ' · ' + a.cantidad + ' IMEI</span></div>' +
+        '<div class="col" style="align-items:flex-end;gap:4px"><span class="monto">' + soles(a.monto) + '</span><span class="chip">' + esc(a.metodoPref || 'Sin método') + '</span></div></div>' + cuerpo + '</div>';
+    }).join('');
+  }
+
+  function boDetalle() {
+    const a = boPago(S.bo.sel);
+    const fijos = [['Método preferido del asesor', a.metodoPref || '—'], ['Banco', a.banco || '—'], ['Titular', a.asesor], ['Mensaje del abono', 'Incentivo ' + a.id]];
+    const copiables = [];
+    if (a.telefono) copiables.push(['Celular Yape / Plin', grupos(a.telefono, 3), a.telefono, 'tel']);
+    if (a.cuenta) copiables.push(['Cuenta bancaria' + (a.banco ? ' (' + a.banco + ')' : ''), a.cuenta, a.cuenta.replace(/\D/g, ''), 'cta']);
+    if (a.cci) copiables.push(['Cuenta interbancaria (CCI)', grupos(a.cci, 4), a.cci, 'cci']);
+    return '<button type="button" class="volver" data-bo-ir="lista">← Por abonar</button>' +
+      '<div><span class="lbl">' + esc(a.id) + ' · ' + a.cantidad + ' IMEI · Asignado a ti</span><h2>' + esc(a.asesor) + '</h2></div>' +
+      '<div class="tarjeta" style="flex-direction:row;align-items:center;justify-content:space-between"><div class="col"><span class="lbl">Monto aprobado</span><span class="monto" style="font-size:24px">' + soles(a.monto) + '</span></div>' + botonCopiar(a.monto.toFixed(2), 'monto') + '</div>' +
+      '<div class="lista">' + fijos.map(f => '<div class="col"><span class="lbl">' + esc(f[0]) + '</span><span class="dato">' + esc(f[1]) + '</span></div>').join('') + '</div>' +
+      (copiables.length ? '<div class="lista">' + copiables.map(c => '<div class="fila"><div class="col"><span class="lbl">' + esc(c[0]) + '</span><span class="dato">' + esc(c[1]) + '</span></div>' + botonCopiar(c[2], c[3]) + '</div>').join('') + '</div>' : '') +
+      '<p class="muted" style="margin:0">¿Llegaste al límite de Yape o Plin? Usa la cuenta o el CCI, si el asesor los tiene.</p>' +
+      (S.compartida ? '<button type="button" class="btn grande" data-bo-compartida>Registrar la constancia recibida</button><button type="button" class="medio" data-bo-subir>Elegir otra imagen</button>'
+        : '<button type="button" class="btn grande" data-bo-subir>Subir constancia</button>') +
+      '<button type="button" class="medio" data-bo-ir="observar">Los datos no coinciden · Observar pago</button>';
+  }
+
+  function boConstancia() {
+    const a = boPago(S.bo.sel), d = S.bo.duplicada;
+    return '<button type="button" class="volver" data-bo-cancelar>← Cancelar</button><h2>Constancia recibida</h2>' +
+      '<div class="foto"><img src="' + S.bo.img + '" alt="Constancia elegida" data-bo-zoom><div class="col" style="gap:8px;flex:1"><span class="muted">Se guarda en el Drive privado de la plataforma.</span><button type="button" class="medio" data-bo-subir>Cambiar imagen</button></div></div>' +
+      '<div class="tarjeta"><span class="lbl">Se registra en este pago</span><div class="fila" style="align-items:flex-start"><div class="col"><span class="dato">' + esc(a.asesor) + '</span><span class="lbl">' + esc(a.id) + '</span></div><span class="monto">' + soles(a.monto) + '</span></div></div>' +
+      (d ? '<div class="aviso warn">Esta imagen ya se registró en ' + esc(d.id) + ' (' + esc(d.asesor) + '). Si es un abono distinto, confirma; si no, cambia la imagen.</div>'
+        : '<div class="aviso ok">Revisa que la constancia diga ' + soles(a.monto) + ' antes de registrar.</div>') +
+      '<button type="button" class="btn grande" data-bo-registrar>' + (d ? 'Sí, registrar de todas formas' : 'Registrar evidencia') + '</button><p id="msgBo" class="msg" role="status" aria-live="polite"></p>';
+  }
+
+  function boListo() {
+    const a = boPago(S.bo.sel);
+    const quedan = S.bo.abonos.filter(x => x.estado === 'Pendiente').length;
+    return '<div style="text-align:center"><h2>Evidencia registrada</h2><p class="muted">' + esc(a.asesor) + ' · ' + soles(a.monto) + '<br>' + esc(a.id) + ' · ' + esc(String(a.registrado).slice(11, 16)) + '</p></div>' +
+      '<div class="lista"><div>Ya la ve el administrador, con la constancia.</div><div>Los datos de pago de este asesor ya no se muestran.</div><div>Queda bloqueado: nadie más puede abonarlo.</div></div>' +
+      '<button type="button" class="btn grande" data-bo-ir="lista">' + (quedan ? 'Siguiente pago (' + quedan + ' pendientes)' : 'Volver a la lista') + '</button>' +
+      '<button type="button" class="medio" data-bo-deshacer="' + esc(a.id) + '">Deshacer (15 minutos)</button>';
+  }
+
+  function boObservar() {
+    const a = boPago(S.bo.sel);
+    return '<button type="button" class="volver" data-bo-ir="detalle">← Volver al pago</button>' +
+      '<div><h2>Observar pago</h2><p class="muted" style="margin:2px 0 0">' + esc(a.asesor) + ' · ' + soles(a.monto) + ' · ' + esc(a.id) + '</p></div><b>¿Qué pasó?</b>' +
+      MOTIVOS_BO.map(m => '<button type="button" class="opc" data-bo-motivo="' + esc(m) + '" aria-pressed="' + (S.bo.motivo === m) + '"><span class="r"></span>' + esc(m) + '</button>').join('') +
+      '<label for="boComent">Comentario</label><textarea id="boComent" rows="4" maxlength="300" placeholder="Ej.: Yape muestra otro titular.">' + esc(S.bo.coment || '') + '</textarea>' +
+      '<p class="muted" style="margin:0">El pago pasa a Observados y no se abona hasta que el administrador lo revise.</p>' +
+      '<button type="button" class="btn grande" data-bo-guardarobs' + (S.bo.motivo ? '' : ' disabled') + '>Guardar observación</button><p id="msgBo" class="msg" role="status" aria-live="polite"></p>';
+  }
+
+  function pintarBo() {
+    const b = S.bo;
+    if (b.pant !== 'lista' && (!boPago(b.sel) || (b.pant !== 'listo' && boPago(b.sel).estado !== 'Pendiente'))) b.pant = 'lista';
+    $('boApp').innerHTML = ({ lista: boLista, detalle: boDetalle, constancia: boConstancia, listo: boListo, observar: boObservar })[b.pant]();
+  }
+
+  async function copiarTexto(t) {
+    try { await navigator.clipboard.writeText(t); return true; } catch (_) {
+      try { const x = el('textarea', {}); x.value = t; document.body.appendChild(x); x.select(); const ok = document.execCommand('copy'); x.remove(); return ok; } catch (__) { return false; }
+    }
+  }
+  // La imagen se reduce a 1400 px en JPEG (unos 200–400 KB) antes de subirla.
+  function prepararImagen(file, listo) {
+    if (!file || !/^image\//.test(file.type)) { toast('Elige una imagen (captura o foto de la constancia).'); return; }
+    const url = URL.createObjectURL(file), im = new Image();
+    im.onload = () => {
+      const k = Math.min(1, 1400 / Math.max(im.naturalWidth, im.naturalHeight));
+      const c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+      // Miniatura (480 px) para la plataforma y el Excel de pagos realizados.
+      const k2 = Math.min(1, 480 / Math.max(c.width, c.height)), m = document.createElement('canvas');
+      m.width = Math.round(c.width * k2); m.height = Math.round(c.height * k2); m.getContext('2d').drawImage(c, 0, 0, m.width, m.height);
+      URL.revokeObjectURL(url); listo(c.toDataURL('image/jpeg', 0.8), m.toDataURL('image/jpeg', 0.72));
+    };
+    im.onerror = () => { URL.revokeObjectURL(url); toast('No se pudo leer esa imagen.'); };
+    im.src = url;
+  }
+  function usarCompartida() {
+    const id = leerLocal('bo_pago_abierto'), a = id && boPago(id);
+    if (a && a.estado === 'Pendiente') {
+      S.bo.sel = id;
+      prepararImagen(S.compartida, (d, mi) => { S.compartida = null; boIr('constancia', { img: d, mini: mi, duplicada: null }); });
+    } else { S.bo.pant = 'lista'; pintarBo(); }
+  }
+  function actualizarAbono(ab) { const i = S.bo.abonos.findIndex(x => x.id === ab.id); if (i >= 0) S.bo.abonos[i] = Object.assign({}, S.bo.abonos[i], ab); }
+
+  $('boApp').addEventListener('click', ev => {
+    const t = ev.target.closest('button, img[data-bo-zoom]'); if (!t || t.disabled) return;
+    const d = t.dataset, b = S.bo;
+    if (d.boZoom !== undefined) { $('bigImg').src = t.src; $('big').hidden = false; return; }
+    if (d.copiar !== undefined) { copiarTexto(d.copiar).then(ok => { b.copiado = d.clave; pintarBo(); toast(ok ? 'Copiado: ' + d.copiar : 'Tu navegador no permitió copiar; mantén presionado el dato.'); }); return; }
+    if (d.boTab) { b.tab = d.boTab; pintarBo(); return; }
+    if (d.boAbrir) { boIr('detalle', { sel: d.boAbrir }); return; }
+    if (d.boIr) { if (d.boIr === 'observar') { b.motivo = ''; b.coment = ''; } if (d.boIr === 'lista') cargarBo(() => boIr('lista')); else boIr(d.boIr); return; }
+    if (d.boCancelar !== undefined) { boIr('detalle'); return; }
+    if (d.boSubir !== undefined) { $('boFile').value = ''; $('boFile').click(); return; }
+    if (d.boCompartida !== undefined) { prepararImagen(S.compartida, (img, mi) => { S.compartida = null; boIr('constancia', { img: img, mini: mi, duplicada: null }); }); return; }
+    if (d.boRegistrar !== undefined) {
+      msg('msgBo', 'Subiendo la constancia…');
+      run('apiSubirConstancia', [S.token, b.sel, { img: b.img, mini: b.mini }, !!b.duplicada], r => {
+        if (r.duplicada) { b.duplicada = r.duplicada; pintarBo(); return; }
+        actualizarAbono(r.abono); boIr('listo', { img: '', mini: '', duplicada: null });
+      }, t, 'msgBo');
+      return;
+    }
+    if (d.boDeshacer) {
+      run('apiDeshacerAbono', [S.token, d.boDeshacer], r => { actualizarAbono(r.abono); toast('Registro deshecho: el pago volvió a pendientes.'); boIr('detalle', { sel: d.boDeshacer }); }, t, null);
+      return;
+    }
+    if (d.boMotivo) { b.motivo = d.boMotivo; b.coment = $('boComent').value; pintarBo(); return; }
+    if (d.boGuardarobs !== undefined) {
+      b.coment = $('boComent').value;
+      run('apiObservarAbono', [S.token, b.sel, b.motivo, b.coment], r => { actualizarAbono(r.abono); b.tab = 'Observado'; toast('Pago observado.'); boIr('lista'); }, t, 'msgBo');
+    }
+  });
+  $('boFile').addEventListener('change', e => {
+    const f = e.target.files[0];
+    if (f) prepararImagen(f, (img, mi) => boIr('constancia', { img: img, mini: mi, duplicada: null }));
+  });
+
+  // Constancia compartida desde Yape/Plin (Android): el service worker la deja en caché y abre ?compartido=1.
+  async function leerCompartida() {
+    if (!/[?&]compartido=1/.test(location.search) || !window.caches) return;
+    try {
+      const r = await caches.match('/__constancia_compartida');
+      if (r) { S.compartida = await r.blob(); (await caches.open('compartido')).delete('/__constancia_compartida'); }
+    } catch (_) {}
+    history.replaceState(null, '', location.pathname);
+  }
+  // El Back Office no vuelve a escribir su contraseña al compartir una constancia (sesión de 6 h en este equipo).
+  function retomarBo() {
+    let s = null;
+    try { s = JSON.parse(leerLocal('bo_sesion') || 'null'); } catch (_) {}
+    if (!s || !s.token || !(s.vence > Date.now())) { if (S.compartida) { elegirRol('backoffice'); msg('msgLogin', 'Ingresa para registrar la constancia que compartiste.'); } return; }
+    S.rol = 'backoffice';
+    entrar({ token: s.token, rol: 'backoffice', nombreRol: 'Back Office', usuario: s.usuario, permisos: ['abonar'] });
+  }
+  leerCompartida().then(retomarBo);
+  if ('serviceWorker' in navigator && /github\.io$/.test(location.hostname)) {
+    const m = document.createElement('link'); m.rel = 'manifest'; m.href = 'manifest.webmanifest'; document.head.appendChild(m);
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+
+  // ---------------------------------------------------------- Administrador: abonos
+  function cargarAbonos(aviso) {
+    if (!aviso) msg('msgAb', 'Cargando…');
+    run('apiAbonosAdmin', [S.token], r => { msg('msgAb', aviso || ''); S.ab = r; pintarAbonos(); pintarCortes(); }, null, 'msgAb');
+  }
+  function pintarAbonos() {
+    const r = S.ab, fe = $('abFEstado').value, fr = $('abFResp').value;
+    const sel = $('abFResp'), v = sel.value; sel.textContent = '';
+    sel.appendChild(el('option', { value: '', text: 'Todos los Back Office' }));
+    r.responsables.forEach(x => sel.appendChild(el('option', { value: x.nombre, text: x.nombre })));
+    sel.value = v;
+    const ab = r.abonos.filter(a => (!fe || a.estado === fe) && (!fr || a.responsable === fr));
+    const cuenta = e => ab.filter(a => a.estado === e);
+    const k = $('abKpis'); k.textContent = '';
+    [['Pagos', ab], ['Pendientes', cuenta('Pendiente')], ['Con evidencia', cuenta('Con evidencia')], ['Observados', cuenta('Observado')]].forEach(x =>
+      k.appendChild(el('div', { class: 'kpi' }, [el('span', { text: x[0] }), el('b', { text: fmtN(x[1].length) }), el('span', { text: fmtS(x[1].reduce((s, a) => s + a.monto, 0)) })])));
+    tabla('abTabla', [['Constancia', a => a.constancia ? el('button', { class: 'btn sec min', type: 'button', text: 'Ver', onclick: ev => verConstancia(a.id, ev.target) }) : '—'],
+      ['ID de pago', 'id'], ['Asesor', 'asesor'], ['Monto', a => fmtS(a.monto), 'num'], ['Back Office', 'responsable'], ['Estado', a => pill(a.estado)],
+      ['Registrado', a => String(a.registrado || '').slice(0, 16)], ['Observación', a => [a.motivo, a.comentario].filter(Boolean).join(' · ')],
+      ['', a => a.estado === 'Observado' ? el('button', { class: 'btn min', type: 'button', text: 'Volver a pendiente', onclick: ev => reabrir(a.id, ev.target) }) : '']], ab);
+    tabla('abResp', [['Back Office', 'nombre'], ['Pendientes', x => fmtN(x.pendientes), 'num'], ['Contraseña', x => x.conClave ? 'Configurada' : 'Falta'],
+      ['', x => { const i = el('input', { type: 'password', autocomplete: 'new-password', placeholder: 'Nueva contraseña (mín. 10)', 'aria-label': 'Nueva contraseña de ' + x.nombre, style: 'min-width:200px;max-width:260px' });
+        return el('div', { class: 'row' }, [i, el('button', { class: 'btn min', type: 'button', text: x.conClave ? 'Cambiar' : 'Guardar', onclick: ev => {
+          run('apiClaveBo', [S.token, x.nombre, i.value], () => { i.value = ''; msg('msgAbResp', 'Contraseña guardada para ' + x.nombre + '.'); cargarAbonos(); }, ev.target, 'msgAbResp'); } })]); }]], r.responsables);
+  }
+  function verConstancia(id, b) {
+    run('apiConstancia', [S.token, id], u => { $('bigImg').src = u; $('big').hidden = false; }, b, 'msgAb');
+  }
+  function reabrir(id, b) { run('apiReabrirAbono', [S.token, id], () => cargarAbonos('El pago ' + id + ' volvió a pendiente.'), b, 'msgAb'); }
+  $('abFEstado').addEventListener('change', pintarAbonos);
+  $('abFResp').addEventListener('change', pintarAbonos);
+  $('abActualizar').addEventListener('click', () => cargarAbonos());
+
+  // Lector de .xlsx en el navegador (sin librerías): ZIP + XML. Solo se lee la hoja CASH.
+  async function leerZip(buf) {
+    const v = new DataView(buf), u8 = new Uint8Array(buf), dec = new TextDecoder();
+    let e = buf.byteLength - 22; while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--;
+    if (e < 0) throw new Error('zip');
+    let p = v.getUint32(e + 16, true); const n = v.getUint16(e + 10, true), out = {};
+    for (let i = 0; i < n; i++) {
+      const met = v.getUint16(p + 10, true), tam = v.getUint32(p + 20, true), ln = v.getUint16(p + 28, true), lx = v.getUint16(p + 30, true), lc = v.getUint16(p + 32, true), off = v.getUint32(p + 42, true);
+      const nombre = dec.decode(u8.subarray(p + 46, p + 46 + ln));
+      out[nombre] = { met: met, tam: tam, off: off };
+      p += 46 + ln + lx + lc;
+    }
+    return async nombre => {
+      const f = out[nombre]; if (!f) return null;
+      const ini = f.off + 30 + v.getUint16(f.off + 26, true) + v.getUint16(f.off + 28, true), datos = u8.subarray(ini, ini + f.tam);
+      if (f.met === 0) return dec.decode(datos);
+      const s = new Blob([datos]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+      return await new Response(s).text();
+    };
+  }
+  // Lee todas las hojas (solo valores). Las fechas de Excel se convierten a AAAA-MM-DD.
+  async function leerLibroXlsx(buf) {
+    const leer = await leerZip(buf), x = t => new DOMParser().parseFromString(t, 'application/xml');
+    const wb = x(await leer('xl/workbook.xml')), rels = x(await leer('xl/_rels/workbook.xml.rels'));
+    const sstXml = await leer('xl/sharedStrings.xml');
+    const sst = sstXml ? Array.from(x(sstXml).getElementsByTagName('si')).map(si => Array.from(si.getElementsByTagName('t')).map(t => t.textContent).join('')) : [];
+    const fechas = {};
+    const stXml = await leer('xl/styles.xml');
+    if (stXml) {
+      const st = x(stXml), formatos = {};
+      Array.from(st.getElementsByTagName('numFmt')).forEach(n => { formatos[n.getAttribute('numFmtId')] = n.getAttribute('formatCode') || ''; });
+      const xfs = st.getElementsByTagName('cellXfs')[0];
+      if (xfs) Array.from(xfs.getElementsByTagName('xf')).forEach((xf, i) => {
+        const id = Number(xf.getAttribute('numFmtId') || 0), cod = formatos[id] || '';
+        if ((id >= 14 && id <= 22) || (id >= 45 && id <= 47) || (cod && /[dy]/i.test(cod.replace(/"[^"]*"|\[[^\]]*\]/g, '')))) fechas[i] = 1;
+      });
+    }
+    const aFecha = n => { const d = new Date(Math.round((n - 25569) * 86400000)); return d.toISOString().slice(0, 10); };
+    const nombres = Array.from(wb.getElementsByTagName('sheet')).map(sh => {
+      const rid = sh.getAttribute('r:id') || sh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id');
+      const rel = Array.from(rels.getElementsByTagName('Relationship')).find(r => r.getAttribute('Id') === rid);
+      let ruta = rel ? rel.getAttribute('Target').replace(/^\//, '') : ''; if (ruta && !/^xl\//.test(ruta)) ruta = 'xl/' + ruta;
+      return { nombre: sh.getAttribute('name'), ruta: ruta };
+    });
+    const cache = {};
+    async function hoja(nombre) {
+      const h = nombres.find(n => n.nombre.trim().toUpperCase() === nombre.toUpperCase());
+      if (!h) return null;
+      if (cache[h.nombre]) return cache[h.nombre];
+      const filas = [];
+      Array.from(x(await leer(h.ruta)).getElementsByTagName('row')).forEach(r => {
+        const fila = [];
+        Array.from(r.getElementsByTagName('c')).forEach(c => {
+          const letras = (c.getAttribute('r') || '').replace(/\d+/g, '');
+          let col = 0; for (const ch of letras) col = col * 26 + ch.charCodeAt(0) - 64;
+          const t = c.getAttribute('t'), vEl = c.getElementsByTagName('v')[0];
+          let val = vEl ? vEl.textContent : '';
+          if (t === 's') val = sst[Number(val)] || '';
+          else if (t === 'inlineStr') val = Array.from(c.getElementsByTagName('t')).map(z => z.textContent).join('');
+          else if (t === 'e') val = val || '#N/A';
+          else if (!t && val !== '') { val = Number(val); if (fechas[Number(c.getAttribute('s') || 0)] && val > 20000 && val < 80000) val = aFecha(val); }
+          fila[col - 1] = val;
+        });
+        filas[Number(r.getAttribute('r')) - 1] = fila;
+      });
+      cache[h.nombre] = { nombre: h.nombre, filas: Array.from(filas, f => f || []) };
+      return cache[h.nombre];
+    }
+    return { nombres: nombres.map(n => n.nombre), hoja: hoja };
+  }
+  const normCab = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  function columnas(cab, campos) {
+    const c = cab.map(normCab), idx = {};
+    Object.keys(campos).forEach(k => { idx[k] = c.findIndex(h => h && h.indexOf(campos[k]) === 0); });
+    return idx;
+  }
+  function objetos(h, campos, inicioFila) {
+    const idx = columnas(h.filas[0] || [], campos);
+    return { idx: idx, filas: h.filas.slice(1).map((r, i) => {
+      const o = { fila: i + 2 }; Object.keys(campos).forEach(k => { o[k] = idx[k] >= 0 && r[idx[k]] !== undefined ? r[idx[k]] : ''; }); return o;
+    }) };
+  }
+  const CAMPOS_PAGO = { id: 'IDPAGO', asesor: 'NOMBRESYAPELLIDOS', telefono: 'NUMERODETELEFONO', metodo: 'METODOPREFERIDO', cuenta: 'NUMERODECUENTADEBANCO',
+    cci: 'NUMERODECUENTAINTERBANCARIA', banco: 'BANCO', supervisor: 'SUPERVISOR', pdv: 'PDVSEGUNIMEI', imeis: 'IMEISAPAGAR', cantidad: 'CANTIDADINCENTIVOS', monto: 'TOTALPAGO', responsable: 'RESPONSABLE' };
+  const CAMPOS_SUP = { imei: 'IMEI', idPago: 'IDDEPAGO', supervisor: 'SUPERVISOR', promotor: 'PROMOTOR', asesor: 'NOMBREASESOR', dni: 'IDASESOR',
+    pdv: 'PDVSEGUNIMEI', modelo: 'MODELOSEGUNIMEI', modeloRep: 'MODELOSREPORTADO', monto: 'MONTOAPROBADO', fechaVenta: 'FECHADEVENTA', fechaReporte: 'FECHADEREPORTE',
+    statusAprob: 'STATUSDEAPROBACION', observacion: 'OBSERVACION', situacion: 'SITUACIONDELPAGO', statusPago: 'STATUSPAGO', idLote: 'IDLOTE', idRegistro: 'IDREGISTRO' };
+  function normDni(v) {
+    let t = String(v === null || v === undefined ? '' : (typeof v === 'number' && Number.isInteger(v) ? String(v) : v)).replace(/[^0-9A-Za-z]/g, '').toUpperCase();
+    if (/^\d+$/.test(t) && t.length < 8) t = ('00000000' + t).slice(-8);
+    return t.length >= 8 && t.length <= 12 ? t : '';
+  }
+  async function huellaDni(sal, dni) {
+    const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(sal + '|' + dni));
+    return Array.from(new Uint8Array(b)).map(x => ('0' + x.toString(16)).slice(-2)).join('').slice(0, 24);
+  }
+
+  // Solo sale del navegador lo necesario: el DNI se convierte en huella y el resto de datos personales se queda aquí.
+  async function prepararCarga(f) {
+    const libro = await leerLibroXlsx(await f.arrayBuffer());
+    const cash = await libro.hoja('CASH'), sup = await libro.hoja('SUPERVISORES'), ligo = await libro.hoja('LIGO');
+    if (!cash || cash.filas.length < 2) throw new Error('sin hoja');
+    const c = objetos(cash, CAMPOS_PAGO);
+    if (c.idx.id < 0 || c.idx.monto < 0 || c.idx.responsable < 0) throw new Error('columnas');
+    const filas = c.filas.filter(o => o.id).map(o => Object.assign(o, { id: String(o.id).trim(), monto: Number(o.monto) || 0, responsable: String(o.responsable || '').trim().toUpperCase() }));
+    const ligoF = ligo && ligo.filas.length > 1 ? objetos(ligo, CAMPOS_PAGO).filas.filter(o => o.id).map(o => ({ id: String(o.id).trim(), asesor: o.asesor, imeis: o.imeis, cantidad: o.cantidad, monto: Number(o.monto) || 0 })) : [];
+    let supF = [];
+    if (sup && sup.filas.length > 1) {
+      const sal = S.ab && S.ab.dniSal;
+      supF = await Promise.all(objetos(sup, CAMPOS_SUP).filas.filter(o => o.imei !== '' && o.imei !== undefined).map(async o => {
+        const d = normDni(o.dni);
+        const r = { fila: o.fila, imei: String(o.imei).trim(), idPago: o.idPago, supervisor: o.supervisor, promotor: o.promotor, asesor: o.asesor, pdv: o.pdv,
+          modelo: o.modelo || o.modeloRep, monto: o.monto === '' ? '' : Number(o.monto), fechaVenta: o.fechaVenta, fechaReporte: o.fechaReporte,
+          statusAprob: o.statusAprob, observacion: o.observacion, situacion: o.situacion, statusPago: o.statusPago, idLote: o.idLote, idRegistro: o.idRegistro,
+          dniHuella: d && sal ? await huellaDni(sal, d) : '' };
+        return r;
+      }));
+    }
+    return { archivo: f.name, filas: filas, ligo: ligoF, supervisores: supF };
+  }
+
+  $('abArchivo').addEventListener('change', async e => {
+    const f = e.target.files[0]; $('abPrevia').textContent = ''; S.abCarga = null;
+    if (!f) return;
+    msg('msgAbCarga', 'Leyendo ' + f.name + '…');
+    try {
+      const datos = await prepararCarga(f);
+      S.abCarga = datos;
+      const porResp = {}; datos.filas.forEach(o => { const k = o.responsable || '(sin RESPONSABLE)'; porResp[k] = (porResp[k] || 0) + 1; });
+      const suma = a => a.reduce((s, o) => s + o.monto, 0);
+      const obs = datos.supervisores.filter(r => /OBSERV/i.test(String(r.statusAprob) + ' ' + String(r.situacion))).length;
+      $('abPrevia').appendChild(el('div', { class: 'nf' }, [el('b', { text: f.name }), el('br'),
+        'CASH: ' + fmtN(datos.filas.length) + ' pagos · ' + fmtS(suma(datos.filas)) + ' (' + Object.keys(porResp).sort().map(k => k + ' ' + porResp[k]).join(' · ') + ')', el('br'),
+        'LIGO: ' + fmtN(datos.ligo.length) + ' pagos · ' + fmtS(suma(datos.ligo)), el('br'),
+        'SUPERVISORES: ' + fmtN(datos.supervisores.length) + ' registros (' + fmtN(obs) + ' observados)']));
+      $('abPrevia').appendChild(el('button', { class: 'btn', type: 'button', text: 'Cargar a la plataforma', onclick: ev => {
+        msg('msgAbCarga', 'Cargando…');
+        run('apiCargarAbonos', [S.token, S.abCarga], r => {
+          $('abPrevia').textContent = ''; $('abArchivo').value = '';
+          msg('msgAbCarga', 'Corte ' + r.corte + ': ' + fmtN(r.cargados) + ' pagos CASH nuevos (' + fmtS(r.monto) + '), ' + fmtN(r.ligo) + ' LIGO, ' + fmtN(r.registros) + ' registros de SUPERVISORES. ' +
+            Object.keys(r.porResponsable).map(k => k + ' ' + r.porResponsable[k]).join(' · ') +
+            (r.totalOmitidos ? '\nNo se cargaron ' + r.totalOmitidos + ' pagos CASH: ' + r.omitidos.slice(0, 15).map(o => o.id + ' (' + o.motivo + ')').join(', ') + (r.totalOmitidos > 15 ? '…' : '') : ''));
+          cargarAbonos();
+        }, ev.target, 'msgAbCarga');
+      } }));
+      msg('msgAbCarga', 'Revisa el resumen y pulsa Cargar.');
+    } catch (err) {
+      msg('msgAbCarga', err.message === 'columnas' || err.message === 'sin hoja' ? 'El archivo no tiene la hoja CASH con las columnas ID_PAGO, TOTAL_PAGO y RESPONSABLE.' : 'No se pudo leer el archivo. Verifica que sea el Excel de pagos aprobados (.xlsx).', true);
+    }
+  });
+
+  // ---------------------------------------------------------- LIGO por corte y "Pagos realizados"
+  function pintarCortes() {
+    const r = S.ab;
+    tabla('abLigo', [['Corte', 'corte'], ['Archivo', 'archivo'], ['Pagos LIGO', x => fmtN(x.pagos), 'num'], ['Monto', x => fmtS(x.monto), 'num'],
+      ['Estado', x => Object.keys(x.estados).map(k => k + (Object.keys(x.estados).length > 1 ? ' ' + x.estados[k] : '')).join(' · ')],
+      ['Actualizado', x => String(x.actualizado || '').slice(0, 16)],
+      ['', x => el('div', { class: 'row' }, ['PAGADO', 'NO PAGADO', 'PENDIENTE'].filter(st => !(x.estados[st] === x.pagos)).map(st =>
+        el('button', { class: 'btn ' + (st === 'PAGADO' ? '' : 'sec ') + 'min', type: 'button', text: st === 'PAGADO' ? 'Marcar pagado' : st === 'NO PAGADO' ? 'No pagado' : 'Pendiente',
+          onclick: ev => run('apiLigoCorte', [S.token, x.archivo, st], () => cargarAbonos('LIGO del corte ' + x.corte + ': ' + st + '.'), ev.target, 'msgAbLigo') })))]], r.ligo || []);
+    tabla('abCortes', [['Corte', 'corte'], ['Archivo', 'archivo'],
+      ['', x => el('div', { class: 'row' }, [el('button', { class: 'btn sec min', type: 'button', text: 'Descargar Pagos realizados', onclick: ev => { S.abRealizado = { archivo: x.archivo, boton: ev.target }; $('abRealArchivo').value = ''; $('abRealArchivo').click(); } }),
+        el('button', { class: 'btn sec min', type: 'button', text: 'Quitar carga', onclick: ev => {
+          const bt = ev.target;
+          if (bt.dataset.confirmar !== '1') { bt.dataset.confirmar = '1'; bt.textContent = 'Confirmar: quitar ' + x.archivo; msg('msgAbReal', 'Se quitarán sus pagos y registros, y sus constancias irán a la papelera de Drive. Pulsa de nuevo para confirmar.'); return; }
+          run('apiQuitarCarga', [S.token, x.archivo], () => cargarAbonos('Se quitó la carga ' + x.archivo + '.'), bt, 'msgAbReal');
+        } })])]],
+      r.archivos || []);
+  }
+  $('abRealArchivo').addEventListener('change', async e => {
+    const f = e.target.files[0], pedido = S.abRealizado;
+    if (!f || !pedido) return;
+    if (f.name !== pedido.archivo) { msg('msgAbReal', 'Elige el mismo archivo que cargaste: ' + pedido.archivo + '.', true); return; }
+    msg('msgAbReal', 'Preparando ' + f.name.replace(/aprobados/i, 'realizados') + '…');
+    try {
+      const libro = await leerLibroXlsx(await f.arrayBuffer());
+      run('apiRealizado', [S.token, pedido.archivo], async est => {
+        const minis = Object.keys(est.cash).map(k => est.cash[k].mini).filter(Boolean);
+        msg('msgAbReal', 'Descargando ' + minis.length + ' constancias…');
+        cargarMinis(minis, async () => {
+          try { await armarRealizado(libro, est, f.name); msg('msgAbReal', 'Listo: se descargó el Excel de pagos realizados.'); }
+          catch (err) { msg('msgAbReal', 'No se pudo armar el Excel. Intenta de nuevo.', true); }
+        });
+      }, pedido.boton, 'msgAbReal');
+    } catch (_) { msg('msgAbReal', 'No se pudo leer el archivo.', true); }
+  });
+
+  // Mismo formato del archivo "Pagos realizados": CASH con SUSTENTO PAGO (imagen), STATUS, MOTIVO y RESPONSABLE;
+  // LIGO con STATUS; SUPERVISORES con STATUS_PAGO; y Hoja1 con el total por responsable.
+  async function armarRealizado(libro, est, nombre) {
+    const hojas = [];
+    const control = await libro.hoja('CONTROL');
+    if (control) hojas.push({ nombre: control.nombre, filas: control.filas });
+    const cash = await libro.hoja('CASH');
+    const cab = cash.filas[0].slice(), ci = columnas(cab, { id: 'IDPAGO', resp: 'RESPONSABLE', total: 'TOTALPAGO' });
+    const sinResp = cab.filter((_, i) => i !== ci.resp);
+    const cabCash = sinResp.concat(['SUSTENTO PAGO', 'STATUS', 'MOTIVO', 'RESPONSABLE']);
+    const colImg = sinResp.length, filasCash = [cabCash], imgs = [], altos = {}, porResp = {};
+    for (let i = 1; i < cash.filas.length; i++) {
+      const r = cash.filas[i]; if (!r[ci.id]) continue;
+      const id = String(r[ci.id]).trim(), x = est.cash[id] || {};
+      const resp = ci.resp >= 0 ? (r[ci.resp] || x.responsable || '') : (x.responsable || '');
+      const completa = Array.from({ length: cab.length }, (_, j) => r[j] === undefined ? '' : r[j]).filter((_, j) => j !== ci.resp);
+      filasCash.push(completa.concat(['', x.status || '', x.motivo || '', resp]));
+      porResp[resp] = (porResp[resp] || 0) + (Number(r[ci.total]) || 0);
+      const fila = filasCash.length;
+      altos[fila] = 105;
+      if (x.mini && S.minis[x.mini]) {
+        const [w, h] = await tamanoImagen(S.minis[x.mini]);
+        const alto = 130, ancho = Math.round(alto * w / h);
+        imgs.push({ fila: fila, col: colImg, bytes: bytesDeDataUrl(S.minis[x.mini]), ext: 'jpeg', w: ancho, h: alto });
+      }
+    }
+    const pivote = [[], [], ['Etiquetas de fila', 'Suma de TOTAL_PAGO']].concat(Object.keys(porResp).sort().map(k => [k, porResp[k]]),
+      [['Total general', Object.keys(porResp).reduce((s, k) => s + porResp[k], 0)]]);
+    hojas.push({ nombre: 'Hoja1', filas: pivote, anchos: [22, 20] });
+    hojas.push({ nombre: cash.nombre, filas: filasCash, imgs: imgs, altos: altos, anchos: cabCash.map((c, i) => i === colImg ? 22 : 16) });
+    const ligo = await libro.hoja('LIGO');
+    if (ligo) {
+      const li = columnas(ligo.filas[0], { id: 'IDPAGO' }), n = ligo.filas[0].length;
+      hojas.push({ nombre: ligo.nombre, filas: [ligo.filas[0].concat(['STATUS'])].concat(ligo.filas.slice(1).filter(r => r[li.id]).map(r =>
+        r.concat(Array(Math.max(0, n - r.length)).fill('')).slice(0, n).concat([est.ligo[String(r[li.id]).trim()] || '']))) });
+    }
+    const sup = await libro.hoja('SUPERVISORES');
+    if (sup) {
+      const n = sup.filas[0].length;
+      hojas.push({ nombre: sup.nombre, filas: [sup.filas[0].concat(['STATUS_PAGO'])].concat(sup.filas.slice(1).map((r, i) =>
+        r.concat(Array(Math.max(0, n - r.length)).fill('')).slice(0, n).concat([est.supervisores[String(i + 2)] || '']))) });
+    }
+    for (const nom of libro.nombres) {
+      if (['CONTROL', 'CASH', 'LIGO', 'SUPERVISORES', 'HOJA1'].indexOf(nom.trim().toUpperCase()) >= 0) continue;
+      const h = await libro.hoja(nom); hojas.push({ nombre: h.nombre, filas: h.filas });
+    }
+    descargarLibro(hojas, nombre.replace(/aprobados/i, 'realizados'));
+  }
+
+  // Libro .xlsx de varias hojas, con imágenes opcionales en cada hoja.
+  function descargarLibro(hojas, nombre) {
+    const X = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>', EMU = 9525;
+    const ns = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
+    const archivos = [], tipos = [], relsLibro = [];
+    let nDib = 0, nImg = 0;
+    hojas.forEach((h, k) => {
+      const filas = h.filas.map((f, i) => {
+        const r = i + 1, alto = h.altos && h.altos[r] ? ' ht="' + h.altos[r] + '" customHeight="1"' : '';
+        const celdas = (f || []).map((v, c) => {
+          if (v === null || v === undefined || v === '') return '';
+          const ref = colRef(c) + r;
+          if (typeof v === 'number' && isFinite(v)) return '<c r="' + ref + '"' + (i === 0 ? ' s="1"' : '') + '><v>' + v + '</v></c>';
+          return '<c r="' + ref + '" t="inlineStr"' + (i === 0 ? ' s="1"' : ' s="2"') + '><is><t xml:space="preserve">' + xmlEsc(v) + '</t></is></c>';
+        }).join('');
+        return '<row r="' + r + '"' + alto + '>' + celdas + '</row>';
+      }).join('');
+      const cols = h.anchos ? '<cols>' + h.anchos.map((w, i) => '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>').join('') + '</cols>' : '';
+      const conImg = h.imgs && h.imgs.length;
+      archivos.push({ n: 'xl/worksheets/sheet' + (k + 1) + '.xml', d: X + '<worksheet ' + ns + '><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' +
+        cols + '<sheetData>' + filas + '</sheetData>' + (conImg ? '<drawing r:id="rId1"/>' : '') + '</worksheet>' });
+      tipos.push('<Override PartName="/xl/worksheets/sheet' + (k + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>');
+      relsLibro.push('<Relationship Id="rId' + (k + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + (k + 1) + '.xml"/>');
+      if (conImg) {
+        nDib++;
+        const d = nDib;
+        archivos.push({ n: 'xl/worksheets/_rels/sheet' + (k + 1) + '.xml.rels', d: X + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing' + d + '.xml"/></Relationships>' });
+        const relsD = [], anclas = [];
+        h.imgs.forEach((im, j) => {
+          nImg++;
+          archivos.push({ n: 'xl/media/image' + nImg + '.' + im.ext, b: im.bytes });
+          relsD.push('<Relationship Id="rId' + (j + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/image' + nImg + '.' + im.ext + '"/>');
+          anclas.push('<xdr:oneCellAnchor><xdr:from><xdr:col>' + im.col + '</xdr:col><xdr:colOff>' + 4 * EMU + '</xdr:colOff><xdr:row>' + (im.fila - 1) + '</xdr:row><xdr:rowOff>' + 4 * EMU + '</xdr:rowOff></xdr:from>' +
+            '<xdr:ext cx="' + im.w * EMU + '" cy="' + im.h * EMU + '"/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="' + (j + 2) + '" name="Sustento ' + (j + 1) + '"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr>' +
+            '<xdr:blipFill><a:blip r:embed="rId' + (j + 1) + '"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + im.w * EMU + '" cy="' + im.h * EMU + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor>');
+        });
+        archivos.push({ n: 'xl/drawings/drawing' + d + '.xml', d: X + '<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' + anclas.join('') + '</xdr:wsDr>' });
+        archivos.push({ n: 'xl/drawings/_rels/drawing' + d + '.xml.rels', d: X + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + relsD.join('') + '</Relationships>' });
+        tipos.push('<Override PartName="/xl/drawings/drawing' + d + '.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>');
+      }
+    });
+    relsLibro.push('<Relationship Id="rId' + (hojas.length + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>');
+    const nombreHoja = n => xmlEsc(String(n).replace(/[\\/?*\[\]:]/g, ' ').slice(0, 31));
+    archivos.unshift(
+      { n: '[Content_Types].xml', d: X + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpeg" ContentType="image/jpeg"/><Default Extension="png" ContentType="image/png"/>' +
+        '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' + tipos.join('') + '</Types>' },
+      { n: '_rels/.rels', d: X + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>' },
+      { n: 'xl/workbook.xml', d: X + '<workbook ' + ns + '><sheets>' + hojas.map((h, k) => '<sheet name="' + nombreHoja(h.nombre) + '" sheetId="' + (k + 1) + '" r:id="rId' + (k + 1) + '"/>').join('') + '</sheets></workbook>' },
+      { n: 'xl/_rels/workbook.xml.rels', d: X + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + relsLibro.join('') + '</Relationships>' },
+      { n: 'xl/styles.xml', d: X + '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+        '<cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyAlignment="1"><alignment vertical="top"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>' });
+    const a = el('a', { href: URL.createObjectURL(zip(archivos)), download: nombre }); document.body.appendChild(a); a.click(); a.remove();
   }
 })();
 </script>
