@@ -1107,8 +1107,9 @@ var PLATAFORMA_API_URL = 'https://script.google.com/macros/s/AKfycbyoIlz2hMXZlQX
         cuerpo = '<div class="fila"><span class="pill p-Con-evidencia">Con evidencia · ' + esc(String(a.registrado).slice(11, 16)) + '</span>' +
           (a.puedeDeshacer ? '<button type="button" class="btn sec min" data-bo-deshacer="' + esc(a.id) + '">Deshacer</button>' : '') + '</div>';
       } else {
-        cuerpo = '<div class="aviso warn"><b>' + esc(a.motivo) + '</b>' + (a.comentario ? '<br>' + esc(a.comentario) : '') + '</div>' +
-          (a.puedeDeshacer ? '<button type="button" class="btn sec min" data-bo-deshacer="' + esc(a.id) + '">Deshacer</button>' : '');
+        cuerpo = '<div class="aviso warn"><b>' + esc(a.motivo) + '</b>' + (a.comentario ? '<br>' + esc(a.comentario) : '') + '<br>Valida los datos con el supervisor y abona con el sustento correcto.</div>' +
+          '<button type="button" class="btn grande" data-bo-abrir="' + esc(a.id) + '">Abonar y subir constancia</button>' +
+          '<button type="button" class="medio" data-bo-reabrir="' + esc(a.id) + '">Volver a pendientes</button>';
       }
       return '<div class="tarjeta"><div class="fila" style="align-items:flex-start"><div class="col"><span class="dato">' + esc(a.asesor) + '</span><span class="lbl">' + esc(a.id) + ' · ' + a.cantidad + ' IMEI</span></div>' +
         '<div class="col" style="align-items:flex-end;gap:4px"><span class="monto">' + soles(a.monto) + '</span><span class="chip">' + esc(a.metodoPref || 'Sin método') + '</span></div></div>' + cuerpo + '</div>';
@@ -1124,13 +1125,14 @@ var PLATAFORMA_API_URL = 'https://script.google.com/macros/s/AKfycbyoIlz2hMXZlQX
     if (a.cci) copiables.push(['Cuenta interbancaria (CCI)', grupos(a.cci, 4), a.cci, 'cci']);
     return '<button type="button" class="volver" data-bo-ir="lista">← Por abonar</button>' +
       '<div><span class="lbl">' + esc(a.id) + ' · ' + a.cantidad + ' IMEI · Asignado a ti</span><h2>' + esc(a.asesor) + '</h2></div>' +
+      (a.estado === 'Observado' ? '<div class="aviso warn"><b>Observado: ' + esc(a.motivo) + '</b>' + (a.comentario ? '<br>' + esc(a.comentario) : '') + '<br>Valida los datos con el supervisor antes de abonar. La constancia debe ser del abono correcto.</div>' : '') +
       '<div class="tarjeta" style="flex-direction:row;align-items:center;justify-content:space-between"><div class="col"><span class="lbl">Monto aprobado</span><span class="monto" style="font-size:24px">' + soles(a.monto) + '</span></div>' + botonCopiar(a.monto.toFixed(2), 'monto') + '</div>' +
       '<div class="lista">' + fijos.map(f => '<div class="col"><span class="lbl">' + esc(f[0]) + '</span><span class="dato">' + esc(f[1]) + '</span></div>').join('') + '</div>' +
       (copiables.length ? '<div class="lista">' + copiables.map(c => '<div class="fila"><div class="col"><span class="lbl">' + esc(c[0]) + '</span><span class="dato">' + esc(c[1]) + '</span></div>' + botonCopiar(c[2], c[3]) + '</div>').join('') + '</div>' : '') +
       '<p class="muted" style="margin:0">¿Llegaste al límite de Yape o Plin? Usa la cuenta o el CCI, si el asesor los tiene.</p>' +
       (S.compartida ? '<button type="button" class="btn grande" data-bo-compartida>Registrar la constancia recibida</button><button type="button" class="medio" data-bo-subir>Elegir otra imagen</button>'
         : '<button type="button" class="btn grande" data-bo-subir>Subir constancia</button>') +
-      '<button type="button" class="medio" data-bo-ir="observar">Los datos no coinciden · Observar pago</button>';
+      (a.estado === 'Pendiente' ? '<button type="button" class="medio" data-bo-ir="observar">Los datos no coinciden · Observar pago</button>' : '');
   }
 
   function boConstancia() {
@@ -1164,7 +1166,7 @@ var PLATAFORMA_API_URL = 'https://script.google.com/macros/s/AKfycbyoIlz2hMXZlQX
 
   function pintarBo() {
     const b = S.bo;
-    if (b.pant !== 'lista' && (!boPago(b.sel) || (b.pant !== 'listo' && boPago(b.sel).estado !== 'Pendiente'))) b.pant = 'lista';
+    if (b.pant !== 'lista' && (!boPago(b.sel) || (b.pant !== 'listo' && boPago(b.sel).estado === 'Con evidencia'))) b.pant = 'lista';
     $('boApp').innerHTML = ({ lista: boLista, detalle: boDetalle, constancia: boConstancia, listo: boListo, observar: boObservar })[b.pant]();
   }
 
@@ -1191,7 +1193,7 @@ var PLATAFORMA_API_URL = 'https://script.google.com/macros/s/AKfycbyoIlz2hMXZlQX
   }
   function usarCompartida() {
     const id = leerLocal('bo_pago_abierto'), a = id && boPago(id);
-    if (a && a.estado === 'Pendiente') {
+    if (a && a.estado !== 'Con evidencia') {
       S.bo.sel = id;
       prepararImagen(S.compartida, (d, mi) => { S.compartida = null; boIr('constancia', { img: d, mini: mi, duplicada: null }); });
     } else { S.bo.pant = 'lista'; pintarBo(); }
@@ -1219,6 +1221,10 @@ var PLATAFORMA_API_URL = 'https://script.google.com/macros/s/AKfycbyoIlz2hMXZlQX
     }
     if (d.boDeshacer) {
       run('apiDeshacerAbono', [S.token, d.boDeshacer], r => { actualizarAbono(r.abono); toast('Registro deshecho: el pago volvió a pendientes.'); boIr('detalle', { sel: d.boDeshacer }); }, t, null);
+      return;
+    }
+    if (d.boReabrir) {
+      run('apiReabrirAbono', [S.token, d.boReabrir], r => { actualizarAbono(r.abono); b.tab = 'Pendiente'; toast('El pago volvió a pendientes.'); boIr('lista'); }, t, null);
       return;
     }
     if (d.boMotivo) { b.motivo = d.boMotivo; b.coment = $('boComent').value; pintarBo(); return; }
