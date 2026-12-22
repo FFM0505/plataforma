@@ -310,6 +310,12 @@
         <div class="tablewrap"><table id="abResp"></table></div>
         <p id="msgAbResp" class="msg" role="status" aria-live="polite"></p>
       </div>
+      <div class="card" style="margin-top:14px" id="abRevisarCaja" hidden>
+        <h2>Por revisar (datos errados)</h2>
+        <p class="muted">Pagos que un Back Office observó porque los datos no coinciden o la cuenta rechazó el abono. Corrige los datos (los mismos que actualizaste en tu base de asesores) y devuélvelo al Back Office.</p>
+        <div id="abEditar" class="nf" hidden></div>
+        <div class="tablewrap"><table id="abRevisar"></table></div>
+      </div>
       <div class="card" style="margin-top:14px">
         <div class="row" style="justify-content:space-between"><h2 style="margin:0">Abonos</h2><button class="btn sec min" id="abActualizar" type="button">Actualizar</button></div>
         <div class="kpis" id="abKpis"></div>
@@ -1060,7 +1066,8 @@ var PLATAFORMA_API_URL = 'https://script.google.com/macros/s/AKfycbyoIlz2hMXZlQX
   const esc = v => String(v === null || v === undefined ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const soles = v => 'S/ ' + Number(v || 0).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const grupos = (t, n) => String(t || '').replace(new RegExp('(\\d{' + n + '})(?=\\d)', 'g'), '$1 ');
-  const MOTIVOS_BO = ['Los datos no coinciden con el titular', 'Llegué al límite y no tiene otro método', 'La cuenta no existe o rechazó el abono', 'Otro motivo'];
+  const MOTIVOS_BO = ['Los datos no coinciden con el titular', 'La cuenta no existe o rechazó el abono', 'Llegué al límite y no tiene otro método'];
+  const MOTIVO_ADMIN = m => m === MOTIVOS_BO[0] || m === MOTIVOS_BO[1];
   function toast(t) { const e = $('toast'); e.textContent = t; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { e.hidden = true; }, 2200); }
 
   function cargarBo(luego) {
@@ -1107,7 +1114,10 @@ var PLATAFORMA_API_URL = 'https://script.google.com/macros/s/AKfycbyoIlz2hMXZlQX
         cuerpo = '<div class="fila"><span class="pill p-Con-evidencia">Con evidencia · ' + esc(String(a.registrado).slice(11, 16)) + '</span>' +
           (a.puedeDeshacer ? '<button type="button" class="btn sec min" data-bo-deshacer="' + esc(a.id) + '">Deshacer</button>' : '') + '</div>';
       } else {
-        cuerpo = '<div class="aviso warn"><b>' + esc(a.motivo) + '</b>' + (a.comentario ? '<br>' + esc(a.comentario) : '') + '<br>Valida los datos con el supervisor y abona con el sustento correcto.</div>' +
+        if (a.revisionAdmin) {
+          cuerpo = '<div class="aviso warn"><b>En revisión del administrador</b><br>' + esc(a.motivo) + (a.comentario ? ' · ' + esc(a.comentario) : '') +
+            '<br>Cuando corrija los datos, el pago vuelve a tus Pendientes.</div>';
+        } else cuerpo = '<div class="aviso warn"><b>' + esc(a.motivo) + '</b>' + (a.comentario ? '<br>' + esc(a.comentario) : '') + '<br>Cuando puedas, abona con el sustento correcto (también puedes usar la cuenta o el CCI).</div>' +
           '<button type="button" class="btn grande" data-bo-abrir="' + esc(a.id) + '">Abonar y subir constancia</button>' +
           '<button type="button" class="medio" data-bo-reabrir="' + esc(a.id) + '">Volver a pendientes</button>';
       }
@@ -1125,7 +1135,8 @@ var PLATAFORMA_API_URL = 'https://script.google.com/macros/s/AKfycbyoIlz2hMXZlQX
     if (a.cci) copiables.push(['Cuenta interbancaria (CCI)', grupos(a.cci, 4), a.cci, 'cci']);
     return '<button type="button" class="volver" data-bo-ir="lista">← Por abonar</button>' +
       '<div><span class="lbl">' + esc(a.id) + ' · ' + a.cantidad + ' IMEI · Asignado a ti</span><h2>' + esc(a.asesor) + '</h2></div>' +
-      (a.estado === 'Observado' ? '<div class="aviso warn"><b>Observado: ' + esc(a.motivo) + '</b>' + (a.comentario ? '<br>' + esc(a.comentario) : '') + '<br>Valida los datos con el supervisor antes de abonar. La constancia debe ser del abono correcto.</div>' : '') +
+      (a.estado === 'Observado' ? '<div class="aviso warn"><b>Observado: ' + esc(a.motivo) + '</b>' + (a.comentario ? '<br>' + esc(a.comentario) : '') + '<br>La constancia debe ser del abono correcto.</div>' : '') +
+      (a.comentario && a.estado === 'Pendiente' && /Revisado por el administrador/.test(a.comentario) ? '<div class="aviso ok">' + esc(a.comentario) + '</div>' : '') +
       '<div class="tarjeta" style="flex-direction:row;align-items:center;justify-content:space-between"><div class="col"><span class="lbl">Monto aprobado</span><span class="monto" style="font-size:24px">' + soles(a.monto) + '</span></div>' + botonCopiar(a.monto.toFixed(2), 'monto') + '</div>' +
       '<div class="lista">' + fijos.map(f => '<div class="col"><span class="lbl">' + esc(f[0]) + '</span><span class="dato">' + esc(f[1]) + '</span></div>').join('') + '</div>' +
       (copiables.length ? '<div class="lista">' + copiables.map(c => '<div class="fila"><div class="col"><span class="lbl">' + esc(c[0]) + '</span><span class="dato">' + esc(c[1]) + '</span></div>' + botonCopiar(c[2], c[3]) + '</div>').join('') + '</div>' : '') +
@@ -1159,14 +1170,16 @@ var PLATAFORMA_API_URL = 'https://script.google.com/macros/s/AKfycbyoIlz2hMXZlQX
     return '<button type="button" class="volver" data-bo-ir="detalle">← Volver al pago</button>' +
       '<div><h2>Observar pago</h2><p class="muted" style="margin:2px 0 0">' + esc(a.asesor) + ' · ' + soles(a.monto) + ' · ' + esc(a.id) + '</p></div><b>¿Qué pasó?</b>' +
       MOTIVOS_BO.map(m => '<button type="button" class="opc" data-bo-motivo="' + esc(m) + '" aria-pressed="' + (S.bo.motivo === m) + '"><span class="r"></span>' + esc(m) + '</button>').join('') +
-      '<label for="boComent">Comentario</label><textarea id="boComent" rows="4" maxlength="300" placeholder="Ej.: Yape muestra otro titular.">' + esc(S.bo.coment || '') + '</textarea>' +
-      '<p class="muted" style="margin:0">El pago pasa a Observados y no se abona hasta que el administrador lo revise.</p>' +
+      '<label for="boComent">Comentario (opcional)</label><textarea id="boComent" rows="4" maxlength="300" placeholder="Ej.: Yape muestra otro titular.">' + esc(S.bo.coment || '') + '</textarea>' +
+      '<p class="muted" style="margin:0">' + (!S.bo.motivo ? 'Elige un motivo.' : MOTIVO_ADMIN(S.bo.motivo)
+        ? 'Datos errados: el pago pasa a revisión del administrador. Cuando corrija los datos, vuelve a tus Pendientes.'
+        : 'Límite: el pago queda en tus Observados y lo abonas cuando puedas, con el sustento correcto.') + '</p>' +
       '<button type="button" class="btn grande" data-bo-guardarobs' + (S.bo.motivo ? '' : ' disabled') + '>Guardar observación</button><p id="msgBo" class="msg" role="status" aria-live="polite"></p>';
   }
 
   function pintarBo() {
     const b = S.bo;
-    if (b.pant !== 'lista' && (!boPago(b.sel) || (b.pant !== 'listo' && boPago(b.sel).estado === 'Con evidencia'))) b.pant = 'lista';
+    if (b.pant !== 'lista' && (!boPago(b.sel) || (b.pant !== 'listo' && (boPago(b.sel).estado === 'Con evidencia' || boPago(b.sel).revisionAdmin)))) b.pant = 'lista';
     $('boApp').innerHTML = ({ lista: boLista, detalle: boDetalle, constancia: boConstancia, listo: boListo, observar: boObservar })[b.pant]();
   }
 
@@ -1280,7 +1293,13 @@ var PLATAFORMA_API_URL = 'https://script.google.com/macros/s/AKfycbyoIlz2hMXZlQX
     tabla('abTabla', [['Constancia', a => a.constancia ? el('button', { class: 'btn sec min', type: 'button', text: 'Ver', onclick: ev => verConstancia(a.id, ev.target) }) : '—'],
       ['ID de pago', 'id'], ['Asesor', 'asesor'], ['Monto', a => fmtS(a.monto), 'num'], ['Back Office', 'responsable'], ['Estado', a => pill(a.estado)],
       ['Registrado', a => String(a.registrado || '').slice(0, 16)], ['Observación', a => [a.motivo, a.comentario].filter(Boolean).join(' · ')],
-      ['', a => a.estado === 'Observado' ? el('button', { class: 'btn min', type: 'button', text: 'Volver a pendiente', onclick: ev => reabrir(a.id, ev.target) }) : '']], ab);
+      ['', a => a.revisionAdmin ? el('button', { class: 'btn min', type: 'button', text: 'Revisar y corregir', onclick: ev => editarAbono(a.id, ev.target) })
+        : a.estado === 'Observado' ? el('button', { class: 'btn sec min', type: 'button', text: 'Volver a pendiente', onclick: ev => reabrir(a.id, ev.target) }) : '']], ab);
+    const rev = r.abonos.filter(a => a.revisionAdmin);
+    $('abRevisarCaja').hidden = !rev.length;
+    tabla('abRevisar', [['ID de pago', 'id'], ['Asesor', 'asesor'], ['Monto', a => fmtS(a.monto), 'num'], ['Back Office', 'responsable'],
+      ['Motivo', a => [a.motivo, a.comentario].filter(Boolean).join(' · ')], ['Observado', a => String(a.registrado || '').slice(0, 16)],
+      ['', a => el('button', { class: 'btn min', type: 'button', text: 'Revisar y corregir', onclick: ev => editarAbono(a.id, ev.target) })]], rev);
     tabla('abResp', [['Back Office', 'nombre'], ['Pendientes', x => fmtN(x.pendientes), 'num'], ['Contraseña', x => x.conClave ? 'Configurada' : 'Falta'],
       ['', x => { const i = el('input', { type: 'password', autocomplete: 'new-password', placeholder: 'Nueva contraseña (mín. 10)', 'aria-label': 'Nueva contraseña de ' + x.nombre, style: 'min-width:200px;max-width:260px' });
         return el('div', { class: 'row' }, [i, el('button', { class: 'btn min', type: 'button', text: x.conClave ? 'Cambiar' : 'Guardar', onclick: ev => {
@@ -1288,6 +1307,31 @@ var PLATAFORMA_API_URL = 'https://script.google.com/macros/s/AKfycbyoIlz2hMXZlQX
   }
   function verConstancia(id, b) {
     run('apiConstancia', [S.token, id], u => { $('bigImg').src = u; $('big').hidden = false; }, b, 'msgAb');
+  }
+  // Revisar un pago observado por datos errados: corregir y devolver al Back Office.
+  function editarAbono(id, b) {
+    run('apiAbonoDetalle', [S.token, id], a => {
+      $('abRevisarCaja').hidden = false;
+      const caja = $('abEditar'); caja.textContent = ''; caja.hidden = false;
+      const campo = (lbl, idc, val, extra) => el('div', {}, [el('label', { for: idc, text: lbl }), el('input', Object.assign({ id: idc, value: val || '', autocomplete: 'off' }, extra || {}))]);
+      const resp = el('select', { id: 'edResp' }, (S.ab.responsables || []).map(x => el('option', { value: x.nombre, text: x.nombre })));
+      resp.value = a.responsable;
+      caja.appendChild(el('b', { text: a.id + ' · ' + a.asesor + ' · ' + fmtS(a.monto) + (a.estado === 'Observado' ? ' — ' + a.motivo + (a.comentario ? ': ' + a.comentario : '') : '') }));
+      caja.appendChild(el('div', { class: 'grid g4', style: 'margin-top:10px' }, [
+        campo('Celular (Yape / Plin)', 'edTel', a.telefono, { inputmode: 'numeric', maxlength: '11' }),
+        campo('Método preferido', 'edMet', a.metodoPref), campo('Banco', 'edBanco', a.banco),
+        campo('Cuenta bancaria', 'edCta', a.cuenta), campo('CCI (20 dígitos)', 'edCci', a.cci, { inputmode: 'numeric', maxlength: '25' }),
+        el('div', {}, [el('label', { for: 'edResp', text: 'Back Office' }), resp])]));
+      const guardar = devolver => ev => run('apiEditarAbono', [S.token, a.id, { telefono: $('edTel').value, metodo: $('edMet').value, banco: $('edBanco').value,
+        cuenta: $('edCta').value, cci: $('edCci').value, responsable: $('edResp').value, reabrir: devolver }], r => {
+          caja.hidden = true; caja.textContent = '';
+          cargarAbonos(a.id + ': ' + (r.cambios.length ? 'se corrigió ' + r.cambios.join(', ') : 'sin cambios en los datos') + (devolver ? '; volvió a Pendientes de ' + r.abono.responsable + '.' : '.'));
+        }, ev.target, 'msgAb');
+      caja.appendChild(el('div', { class: 'row', style: 'margin-top:10px' }, [
+        el('button', { class: 'btn min', type: 'button', text: a.estado === 'Observado' ? 'Guardar y devolver al Back Office' : 'Guardar', onclick: guardar(a.estado === 'Observado') }),
+        el('button', { class: 'btn sec min', type: 'button', text: 'Cancelar', onclick: () => { caja.hidden = true; caja.textContent = ''; } })]));
+      caja.scrollIntoView({ block: 'nearest' });
+    }, b, 'msgAb');
   }
   function reabrir(id, b) { run('apiReabrirAbono', [S.token, id], () => cargarAbonos('El pago ' + id + ' volvió a pendiente.'), b, 'msgAb'); }
   $('abFEstado').addEventListener('change', pintarAbonos);
